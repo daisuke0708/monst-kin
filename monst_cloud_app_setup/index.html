@@ -57,7 +57,6 @@ const CRESTS=['対火の心得','対水の心得','対木の心得','対光の�
  'ゲージ必中','守護獣の加勢','運技の発揮'];
 const GUARDS=['ワイバーン','ヴィヴィアン','キングクロッチ','ブラウニー','スレイプニル','花果山猿','サムロスワ','クシティ','ケリュネイア','プリシーパー','シーサーズ','ドンドンシーサーズ','ラクーニ','グリフォン','フォンフォン','ウィルオウィスプ','ガマゾウ','烈火鮫','ザントマン','アンデッドバニー','ハンサ','ムシュフシュ','ムシカ','ケツァルコアトル','たい吉','ヒョーたん'];
 const DEFL={traits:FRUITS,crests:CRESTS,guardians:GUARDS};
-/* ファイル作成時の候補（フォルダ名が一致したときだけ表示。一覧にない名前も入力可） */
 /* 最初から入れておくファイル（2026/12時点）。足りないものは＋から追加できます */
 const SEED={
  '星墓':[
@@ -67,24 +66,30 @@ const SEED={
   'パライソの星墓','黄泉の星墓','アアルの星墓','アヴァロンの星墓','ラルガメンテの星墓',
   'アムネディア【EX】','インゼムニア【EX】'],
  '天魔':[
-  '試練の間 第1の間','試練の間 第2の間','試練の間 第3の間','試練の間 第4の間','試練の間 第5の間',
-  '試練の間 第6の間','試練の間 第7の間','試練の間 第8の間','試練の間 第9の間','試練の間 第10の間',
+  '試練の間 第1の間（真・アマテラス）','試練の間 第2の間（真・伊達政宗）','試練の間 第3の間（真イシス）','試練の間 第4の間（真シヴァ）','試練の間 第5の間（真夏侯惇）',
+  '試練の間 第6の間（真ガラハッド）','試練の間 第7の間（真・浦島太郎）','試練の間 第8の間（真・ベリアル）','試練の間 第9の間（真・ホルス）','試練の間 第10の間（ヴィレディ）',
   'アーキレット【EX】',
-  '空中庭園 第1の園）','空中庭園 第2の園','空中庭園 第3の園','空中庭園 第4の園','空中庭園 第5の園',
-  '空中庭園 第6の園','空中庭園 第7の園','空中庭園 第8の園','空中庭園 第9の園','空中庭園 第10の園',
+  '空中庭園 第1の園（テイネモシリ）','空中庭園 第2の園','空中庭園 第3の園','空中庭園 第4の園','空中庭園 第5の園',
+  '空中庭園 第6の園','空中庭園 第7の園','空中庭園 第8の園','空中庭園 第9の園','空中庭園 第10の園（デルモステル）',
   'コルティーナ【EX】']
 };
 const PRESET=SEED;
 const SV=1; /* 初期ファイルの版。新しいクエストを足すときは数字を上げる */
-const TENMA=[...Array(10)].map((_,i)=>'試練の間 第'+(i+1)+'の間').concat(['試練の間 EX アーキレット'],[...Array(10)].map((_,i)=>'空中庭園 第'+(i+1)+'の園'));
-const PRESET={'星墓':SEIBO,'天魔':TENMA};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const uniq=a=>[...new Set(a.filter(Boolean))];
 const arr=x=>Array.isArray(x)?x.map(String).filter(Boolean):String(x==null?'':x).split(/[,、\s\/]+/).filter(Boolean);
 
-const defFolders=()=>[{id:'f-seibo',name:'星墓',files:[]},{id:'f-tenma',name:'天魔',files:[]}];
+function seed(folders){
+  Object.keys(SEED).forEach(name=>{
+    let F=folders.find(x=>x.name===name);
+    if(!F){F={id:'f-'+(name==='星墓'?'seibo':'tenma'),name:name,files:[]};folders.push(F);}
+    const have=new Set(F.files.map(x=>x.name));
+    SEED[name].forEach(n=>{if(!have.has(n))F.files.push({id:uid(),name:n,templates:[]});});
+  });
+}
+const defFolders=()=>{const f=[{id:'f-seibo',name:'星墓',files:[]},{id:'f-tenma',name:'天魔',files:[]}];seed(f);return f;};
 const blank=()=>({version:2,listsVer:LV,traits:FRUITS.slice(),crests:CRESTS.slice(),guardians:GUARDS.slice(),
   accountNames:['アカウント1','アカウント2','アカウント3','アカウント4'],
   accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),seedVer:SV});
