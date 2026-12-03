@@ -47,6 +47,12 @@ button.wide{display:block;width:100%;margin-top:8px}
 .chip b{cursor:pointer;margin-left:4px;color:#f99;padding:0 5px;font-size:15px}
 .fi{display:inline-flex;width:20px;height:20px;border-radius:50%;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;margin-right:4px;flex:none;box-shadow:inset 0 0 0 2px #ffffff44}
 .gr{font-style:normal;background:#e0b030;color:#321;border-radius:7px;padding:0 5px;margin-left:5px;font-size:11px;font-weight:700}
+.bk2{font-style:normal;font-size:9px;background:#1f5a40;color:#bff0d6;border-radius:6px;padding:0 4px;margin-left:5px;font-weight:700}
+.sum .sumh button{width:100%;text-align:left;min-height:40px;font-weight:700}
+.sr{display:flex;align-items:center;flex-wrap:wrap;gap:2px;padding:7px 0;border-top:1px solid var(--bd);font-size:14px}
+.sr .srn{flex:1 1 auto;min-width:0;word-break:break-all}
+.sr .srx{font-size:16px;margin-left:auto;padding-left:8px}
+.sr .bk{flex-basis:100%;font-size:11px;color:#7fd1a4;margin-left:26px}
 .row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .slot{font-size:14px;margin-top:8px;padding-top:6px;border-top:1px solid var(--bd)}
 .slot .hd{font-weight:700}
@@ -108,7 +114,7 @@ const SEED={
 };
 const PRESET=SEED;
 const SV=1; /* 初期ファイルの版。新しいクエストを足すときは数字を上げる */
-/* わくわくの実の見た目（自作の色分け） */
+/* わくわくの実の見た目（自作の色分け）。上から順に判定するので、長い名前を先に書く */
 const FKIND=[['加命撃','撃','#d9534f'],['加撃','撃','#d9534f'],['加命','命','#3fae5a'],['加速','速','#3a8fe8'],['将命削り','将','#e08a2e'],['兵命削り','兵','#b8962a'],['友撃','友','#c05cc6'],['一撃失心','失','#8a6de0'],['ケガ減り','ケ','#4aa89a'],['速必殺','必','#e0603a'],['ちび癒し','癒','#e86fa0'],['毒がまん','毒','#7bb33a'],['学び','学','#5a8de0'],['荒稼ぎ','稼','#c8a12a'],['スピクリ','ク','#3ab0d8'],['Sランク','S','#e0a030'],['ハート強化','ハ','#e8507a'],['スコア稼ぎ','ス','#9a7ae0']];
 const GRADES=['特L','特M','特','1級L','なし'];
 const $=s=>document.querySelector(s);
@@ -177,7 +183,7 @@ function normalize(p){
     folders:fo,seedVer:SV,
     fruitGrade:typeof p.fruitGrade==='string'?p.fruitGrade:'特L'};
 }
-let sb,S=null,rev=0,user=null,tab='todo',acc=0,status='',conflict=false,saving=false,dirty=false,ready=false,fatalMsg='',loginMsg='',loginEm='',fold='',q='',flt='all',comp=false,lastRender=0;
+let sb,S=null,rev=0,user=null,tab='todo',acc=0,status='',conflict=false,saving=false,dirty=false,ready=false,fatalMsg='',loginMsg='',loginEm='',fold='',q='',flt='all',comp=false,lastRender=0,sumAll=false,sumOpen=true;
 
 /* 最後に開いていた場所を覚える */
 const UIK='monst_ui_v1';
@@ -418,6 +424,8 @@ const ACT={
   tab(id){tab=id;q='';flt='all';render();window.scrollTo(0,0);},
   acc(id){acc=+id;render();},
   flt(id){flt=id;render();},
+  sumtog(){sumOpen=!sumOpen;refreshList();},
+  sumscope(id){sumAll=(id==='1');refreshList();},
   grade(){
     ask('実の等級表示',[{k:'g',l:'わくわくの実の横に出す等級',t:'sel',opts:GRADES,req:true,strict:true}],{g:S.fruitGrade||'なし'},v=>{
       S.fruitGrade=v.g==='なし'?'':v.g;commit();});
@@ -593,8 +601,13 @@ const ACT={
 };
 
 /* ---- 表示 ---- */
+const gradeTag=()=>S.fruitGrade?'<em class="gr">'+esc(S.fruitGrade)+'</em>':'';
 const fch=a=>(a||[]).map((g,i)=>
-  '<span class="chip">'+fiHtml(g)+'<i>'+(i+1)+'</i>'+esc(g)+(S.fruitGrade?'<em class="gr">'+esc(S.fruitGrade)+'</em>':'')+'</span>').join('');
+  '<span class="chip">'+fiHtml(g)+'<i>'+(i+1)+'</i>'+esc(g)+gradeTag()+'</span>').join('');
+/* 未完了カード用：BANKにある実には小さな「BANK」タグを付ける */
+const bankHas=g=>S.banks[acc].some(b=>b.fruits.includes(g));
+const fchB=a=>(a||[]).map((g,i)=>
+  '<span class="chip">'+fiHtml(g)+'<i>'+(i+1)+'</i>'+esc(g)+gradeTag()+(bankHas(g)?'<em class="bk2">BANK</em>':'')+'</span>').join('');
 const cch=a=>(a||[]).map((g,i)=>'<span class="chip cr"><i>'+(i+1)+'</i>◆ '+esc(g)+'</span>').join('');
 function acts(list,more,id){
   return '<div class="acts">'+list.map(x=>'<button class="'+(x[2]||'ghost')+'" data-a="'+x[0]+'" data-id="'+esc(id)+'">'+x[1]+'</button>').join('')+
@@ -606,9 +619,33 @@ function accBar(){
 function searchBox(ph){
   return '<div class="srch"><input id="q" type="search" placeholder="'+esc(ph)+'" value="'+esc(q)+'" autocomplete="off"></div>';
 }
-function itemCard(it,b){
+function itemCard(it,b,bk){
   return '<div class="card"><div class="cm"><div class="nm">👤 '+esc(it.name)+'</div>'+
-    (it.quest?'<div class="q0">🎯 '+esc(it.quest)+'</div>':'')+'<div>'+fch(it.goals)+'</div></div>'+acts(b,'more',it.id)+'</div>';
+    (it.quest?'<div class="q0">🎯 '+esc(it.quest)+'</div>':'')+'<div>'+(bk?fchB(it.goals):fch(it.goals))+'</div></div>'+acts(b,'more',it.id)+'</div>';
+}
+/* 厳選予定（未完了）の実の合計と、BANKにある数 */
+function sumHtml(){
+  const accs=sumAll?[0,1,2,3]:[acc],need={},have={},hv={};
+  accs.forEach(a=>S.accounts[a].forEach(it=>it.goals.forEach(g=>{need[g]=(need[g]||0)+1;})));
+  accs.forEach(a=>S.banks[a].forEach(b=>b.fruits.forEach(g=>{
+    have[g]=(have[g]||0)+1;hv[g]=hv[g]||{};hv[g][a]=(hv[g][a]||0)+1;})));
+  const keys=Object.keys(need).sort((a,b)=>need[b]-need[a]||a.localeCompare(b,'ja'));
+  const total=keys.reduce((s,k)=>s+need[k],0);
+  let h='<div class="card sc sum"><div class="sumh"><button class="ghost" data-a="sumtog">'+(sumOpen?'▼':'▶')+' 必要な実 合計（'+keys.length+'種 / '+total+'個）</button></div>';
+  if(sumOpen){
+    h+='<div class="flts" style="margin-top:8px"><button class="ghost'+(sumAll?'':' on')+'" data-a="sumscope" data-id="0">'+esc(S.accountNames[acc])+'</button>'+
+      '<button class="ghost'+(sumAll?' on':'')+'" data-a="sumscope" data-id="1">全アカウント</button></div>';
+    h+=keys.length?keys.map(k=>{
+      const n=need[k],b=have[k]||0;
+      let bk='';
+      if(b){
+        const where=sumAll?'['+accs.filter(a=>hv[k]&&hv[k][a]).map(a=>esc(S.accountNames[a])+'×'+hv[k][a]).join(' ')+'] ':'';
+        bk='<span class="bk">BANKに'+b+'個あるよ '+where+(b>=n?'（足りてる）':'（あと'+(n-b)+'）')+'</span>';
+      }
+      return '<div class="sr">'+fiHtml(k)+'<span class="srn">'+esc(k)+gradeTag()+'</span><b class="srx">×'+n+'</b>'+bk+'</div>';
+    }).join(''):'<div class="q0">厳選予定の実はありません。</div>';
+  }
+  return h+'</div>';
 }
 function slotsHtml(f,onlyFilled){
   return f.slots.map((s,i)=>{
@@ -647,7 +684,7 @@ function listHtml(){
     const A=tab==='todo'?S.accounts[acc]:S.completed[acc];
     const L=A.filter(it=>m([it.name,it.quest].concat(it.goals).join(' ')));
     const b=tab==='todo'?[['finish','完了','ok'],['edit','編集']]:[['undo','戻す','ok'],['edit','編集']];
-    return cnt(L.length,A.length)+(L.length?L.map(it=>itemCard(it,b)).join(''):'<p class="mt">'+(A.length?'該当するものがありません。':(tab==='todo'?'未完了はありません。右下の＋で追加できます。':'完了はありません。'))+'</p>');
+    return (tab==='todo'?sumHtml():'')+cnt(L.length,A.length)+(L.length?L.map(it=>itemCard(it,b,tab==='todo')).join(''):'<p class="mt">'+(A.length?'該当するものがありません。':(tab==='todo'?'未完了はありません。右下の＋で追加できます。':'完了はありません。'))+'</p>');
   }
   if(tab==='bank'){
     const A=S.banks[acc],L=A.filter(b=>m([b.monster].concat(b.fruits).join(' ')));
