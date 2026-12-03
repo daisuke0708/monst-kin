@@ -122,6 +122,9 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const uniq=a=>[...new Set(a.filter(Boolean))];
 const arr=x=>Array.isArray(x)?x.map(String).filter(Boolean):String(x==null?'':x).split(/[,、\s\/]+/).filter(Boolean);
+/* 登録順：登録時刻（seq）で並べる。古いデータはIDの先頭（時刻）で代用する */
+const ord=it=>Number.isFinite(it.seq)?it.seq:(parseInt(String(it.id||'').slice(0,8),36)||0);
+const byReg=L=>L.slice().sort((a,b)=>ord(a)-ord(b));
 
 function normForm(f){
   const sl=Array.isArray(f.slots)?f.slots:[];
@@ -161,8 +164,8 @@ const defFolders=()=>{const f=[{id:'f-seibo',name:'星墓',files:[]},{id:'f-tenm
 const blank=()=>({version:2,listsVer:LV,traits:FRUITS.slice(),crests:CRESTS.slice(),guardians:GUARDS.slice(),
   accountNames:['アカウント1','アカウント2','アカウント3','アカウント4'],
   accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),seedVer:SV,fruitGrade:'特L'});
-const normItem=it=>({id:it.id||uid(),name:it.name||'',quest:it.quest||'',goals:arr(it.goals).slice(0,4)});
-const normBank=b=>({id:b.id||uid(),monster:b.monster||'',fruits:arr(b.fruits).slice(0,4)});
+const normItem=it=>{const o={id:it.id||uid(),name:it.name||'',quest:it.quest||'',goals:arr(it.goals).slice(0,4)};if(Number.isFinite(it.seq))o.seq=it.seq;return o;};
+const normBank=b=>{const o={id:b.id||uid(),monster:b.monster||'',fruits:arr(b.fruits).slice(0,4)};if(Number.isFinite(b.seq))o.seq=b.seq;return o;};
 function normalize(p){
   p=p||{};const b=blank();
   const g=(k,i)=>(p[k]&&Array.isArray(p[k][i]))?p[k][i]:[];
@@ -459,10 +462,10 @@ const ACT={
   add(){
     if(tab==='todo')ask('追加',itemFields(),{goals:[]},v=>{
       if(!v.name)return 'キャラ名を入れてください';
-      S.accounts[acc].push({id:uid(),name:v.name,quest:v.quest,goals:v.goals});commit();});
+      S.accounts[acc].push({id:uid(),seq:Date.now(),name:v.name,quest:v.quest,goals:v.goals});commit();});
     else if(tab==='bank')ask('バンク追加',bankFields(),{fruits:[]},v=>{
       const e=bankOk(v);if(e)return e;
-      S.banks[acc].push({id:uid(),monster:v.monster,fruits:v.fruits});commit();});
+      S.banks[acc].push({id:uid(),seq:Date.now(),monster:v.monster,fruits:v.fruits});commit();});
     else if(tab==='form'){
       const F=curFolder();
       if(!F)ask('フォルダ追加',[{k:'name',l:'📁 フォルダ名（例：滅絶）'}],{},v=>{
@@ -485,12 +488,13 @@ const ACT={
       const it=L[i];
       ask('編集',itemFields(),{name:it.name,quest:it.quest,goals:it.goals},v=>{
         if(!v.name)return 'キャラ名を入れてください';
-        L[i]={id:id,name:v.name,quest:v.quest,goals:v.goals};commit();});
+        Object.assign(it,{name:v.name,quest:v.quest,goals:v.goals});commit();});
     }else if(tab==='bank'){
       const L=S.banks[acc],i=L.findIndex(x=>x.id===id);if(i<0)return;
-      ask('バンク編集',bankFields(),{monster:L[i].monster,fruits:L[i].fruits},v=>{
+      const it=L[i];
+      ask('バンク編集',bankFields(),{monster:it.monster,fruits:it.fruits},v=>{
         const e=bankOk(v);if(e)return e;
-        L[i]={id:id,monster:v.monster,fruits:v.fruits};commit();});
+        Object.assign(it,{monster:v.monster,fruits:v.fruits});commit();});
     }else if(tab==='form'){
       const i=S.formations.findIndex(x=>x.id===id);if(i<0)return;
       ask('編成編集',formFields(),formInit(S.formations[i]),v=>{
@@ -504,7 +508,7 @@ const ACT={
   },
   dup(id){
     const L=listOf(),i=L.findIndex(x=>x.id===id);if(i<0)return;
-    const c=JSON.parse(JSON.stringify(L[i]));c.id=uid();L.splice(i+1,0,c);commit();
+    const c=JSON.parse(JSON.stringify(L[i]));c.id=uid();c.seq=Date.now();L.push(c);commit();
   },
   more(id){
     const it=listOf().find(x=>x.id===id);if(!it)return;
@@ -623,20 +627,24 @@ function itemCard(it,b,bk){
   return '<div class="card"><div class="cm"><div class="nm">👤 '+esc(it.name)+'</div>'+
     (it.quest?'<div class="q0">🎯 '+esc(it.quest)+'</div>':'')+'<div>'+(bk?fchB(it.goals):fch(it.goals))+'</div></div>'+acts(b,'more',it.id)+'</div>';
 }
-/* 厳選予定（未完了）の実の合計と、BANKにある数 */
+/* 厳選予定（未完了）の実の合計と、BANKにある数（実は最初に登録した順に並べる） */
 function sumHtml(){
-  const accs=sumAll?[0,1,2,3]:[acc],need={},have={},hv={};
-  accs.forEach(a=>S.accounts[a].forEach(it=>it.goals.forEach(g=>{need[g]=(need[g]||0)+1;})));
+  const accs=sumAll?[0,1,2,3]:[acc],have={},hv={};
+  const items=[];
+  accs.forEach(a=>S.accounts[a].forEach(it=>items.push(it)));
+  items.sort((a,b)=>ord(a)-ord(b));
+  const need=new Map();
+  items.forEach(it=>it.goals.forEach(g=>need.set(g,(need.get(g)||0)+1)));
   accs.forEach(a=>S.banks[a].forEach(b=>b.fruits.forEach(g=>{
     have[g]=(have[g]||0)+1;hv[g]=hv[g]||{};hv[g][a]=(hv[g][a]||0)+1;})));
-  const keys=Object.keys(need).sort((a,b)=>need[b]-need[a]||a.localeCompare(b,'ja'));
-  const total=keys.reduce((s,k)=>s+need[k],0);
+  const keys=[...need.keys()];
+  const total=keys.reduce((s,k)=>s+need.get(k),0);
   let h='<div class="card sc sum"><div class="sumh"><button class="ghost" data-a="sumtog">'+(sumOpen?'▼':'▶')+' 必要な実 合計（'+keys.length+'種 / '+total+'個）</button></div>';
   if(sumOpen){
     h+='<div class="flts" style="margin-top:8px"><button class="ghost'+(sumAll?'':' on')+'" data-a="sumscope" data-id="0">'+esc(S.accountNames[acc])+'</button>'+
       '<button class="ghost'+(sumAll?' on':'')+'" data-a="sumscope" data-id="1">全アカウント</button></div>';
     h+=keys.length?keys.map(k=>{
-      const n=need[k],b=have[k]||0;
+      const n=need.get(k),b=have[k]||0;
       let bk='';
       if(b){
         const where=sumAll?'['+accs.filter(a=>hv[k]&&hv[k][a]).map(a=>esc(S.accountNames[a])+'×'+hv[k][a]).join(' ')+'] ':'';
@@ -682,12 +690,12 @@ function listHtml(){
   const partyText=f=>[f.name||f.quest||'',f.guardian].concat(...f.slots.map(s=>[s.name].concat(s.fruits,s.crest))).join(' ');
   if(tab==='todo'||tab==='done'){
     const A=tab==='todo'?S.accounts[acc]:S.completed[acc];
-    const L=A.filter(it=>m([it.name,it.quest].concat(it.goals).join(' ')));
+    const L=byReg(A).filter(it=>m([it.name,it.quest].concat(it.goals).join(' ')));
     const b=tab==='todo'?[['finish','完了','ok'],['edit','編集']]:[['undo','戻す','ok'],['edit','編集']];
     return (tab==='todo'?sumHtml():'')+cnt(L.length,A.length)+(L.length?L.map(it=>itemCard(it,b,tab==='todo')).join(''):'<p class="mt">'+(A.length?'該当するものがありません。':(tab==='todo'?'未完了はありません。右下の＋で追加できます。':'完了はありません。'))+'</p>');
   }
   if(tab==='bank'){
-    const A=S.banks[acc],L=A.filter(b=>m([b.monster].concat(b.fruits).join(' ')));
+    const A=S.banks[acc],L=byReg(A).filter(b=>m([b.monster].concat(b.fruits).join(' ')));
     return cnt(L.length,A.length)+(L.length?L.map(b=>'<div class="card"><div class="cm">'+
       (b.monster?'<div class="nm">👤 '+esc(b.monster)+'</div>':'<div class="q0">（キャラ指定なし）</div>')+
       '<div>'+fch(b.fruits)+'</div></div>'+acts([['edit','編集']],'more',b.id)+'</div>').join(''):'<p class="mt">'+(A.length?'該当するものがありません。':'バンクは空です。右下の＋で追加できます。')+'</p>');
