@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
-<title>モンスト厳選管理 v2</title>
+<title>モンスト厳選管理</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#14161a;color:#e8e8ea;font:15px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif;padding-bottom:70px}
@@ -30,14 +30,15 @@ button.sm{padding:5px 10px;font-size:13px}
 .chip.cr{background:#4a3a2c}
 .chip b{cursor:pointer;margin-left:6px;color:#f99}
 .chip .mini{font-size:10px;color:#8e8;margin-left:6px}
+.chip .mini.ng{color:#fb8}
 .chip em.cnt{font-style:normal;font-weight:bold;color:#fc6;margin-left:2px}
 .chip.tg{cursor:pointer;border:1px solid transparent}
 .chip.tg.on{background:#6cf;color:#012;font-weight:bold}
 .chip.tg.on em.cnt{color:#012}
 .chip.tg.on .mini{color:#063}
+.chip.tg.on .mini.ng{color:#800}
 .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
 .slot{font-size:13px;color:#ccd;margin-top:8px;padding-top:6px;border-top:1px solid #2c3038}
-.crumb{color:#9aa;font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .sub{color:#6cf;font-size:13px;margin:14px 0 6px}
 input,textarea,select{width:100%;background:#0f1114;color:#e8e8ea;border:1px solid #333a45;border-radius:6px;padding:8px;font-size:16px}
 input:disabled,select:disabled{opacity:.5}
@@ -51,14 +52,17 @@ dialog::backdrop{background:#000a}
 .warn{background:#5a2b2b;padding:10px;border-radius:8px;margin-bottom:10px}
 .ah{display:flex;align-items:center;gap:8px;cursor:pointer;padding:2px 0}
 .ah .ar{margin-left:auto;color:#6cf;font-size:16px}
-.ah2{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .inner{margin-top:8px;padding-left:8px;border-left:2px solid #2c3038}
 .srch{margin-bottom:10px}
 .hit{color:#9aa;font-size:12px;margin:0 0 8px}
 .tip{color:#9aa;font-size:12px;margin:8px 0 0}
 .seg{display:flex;gap:4px;flex-wrap:wrap}
 .lbl{color:#9aa;font-size:12px;margin:8px 0 4px}
-.lbl:first-child{margin-top:0}
+.act{background:#1b2a3a;border:1px solid #2f4a66;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.act .lbl{margin-top:0}
+.act .chips{margin-bottom:0}
+label.ck{display:flex;gap:8px;align-items:flex-start;color:#e8e8ea;font-size:14px}
+label.ck input{width:auto;margin-top:5px}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -68,7 +72,8 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=3; /* 画面の版。クラウドのデータがこれより新しい版なら、古い画面からは保存しない */
-const BUILD='2026.12.04-c'; /* ヘッダーに表示。最新版が出ているかの目印 */
+const BUILD='2026.12.04-e'; /* ヘッダーに表示。最新版が出ているかの目印 */
+const MAXF=4; /* 実で絞り込めるのは4つまで */
 const OLD_DEF=['加撃','加命','加速','将命削り','兵命削り'];
 const FRUITS=['同族の絆・加撃','同族の絆・加命','同族の絆・加速','撃種の絆・加撃','撃種の絆・加命','撃種の絆・加速','戦型の絆・加撃','戦型の絆・加命','戦型の絆・加速',
  '孤高の力・加撃','孤高の力・加命','孤高の力・加速',
@@ -122,9 +127,11 @@ function matcher(q){
 
 /* ---- 表示設定（この端末だけに保存。クラウドのデータには影響しません） ---- */
 const UIK='monst_ui_v1';
-let ui={tsort:'kana',fmode:'or',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false};
+let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false};
 try{Object.assign(ui,JSON.parse(localStorage.getItem(UIK)||'{}'));}catch(e){}
 ['fsel','qsel','folSel'].forEach(k=>{if(!Array.isArray(ui[k]))ui[k]=[];});
+if(ui.tsort!=='kana'&&ui.tsort!=='quest')ui.tsort='kana'; /* 廃止した並び順は五十音順に戻す */
+ui.fsel=ui.fsel.slice(0,MAXF);
 const saveUi=()=>{try{localStorage.setItem(UIK,JSON.stringify(ui));}catch(e){}};
 
 /* 初期ファイルを、フォルダ名が一致するフォルダに足す（同名ファイルは足さない） */
@@ -192,6 +199,17 @@ function snapPut(){
     localStorage.setItem(SNK(),JSON.stringify(L));
   }catch(e){}
 }
+/* バンクを削除する直前など、時間に関係なく必ず今の状態を残す */
+function snapForce(){
+  if(!S||!user)return;
+  try{
+    const L=snapGet(),j=JSON.stringify(S);
+    if(L[0]&&L[0].j===j)return;
+    L.unshift({t:Date.now(),c:cnt(S),j:j});
+    while(L.length>8)L.pop();
+    localStorage.setItem(SNK(),JSON.stringify(L));
+  }catch(e){}
+}
 
 function setStatus(t){status=t;const e=$('#st');if(e)e.textContent=t;}
 async function load(){
@@ -250,7 +268,7 @@ function dls(){
   return Object.keys(m).map(k=>'<datalist id="'+k+'">'+m[k].map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>').join('');
 }
 
-/* ---- 入力ダイアログ ---- */
+/* ---- 入力ダイアログ（head=見出し / note=説明文 / chk=チェックボックス にも対応） ---- */
 function ask(title,fields,init,ok){
   const d=$('#dlg'),cv={};
   fields.forEach(f=>{if(f.t==='chips')cv[f.k]=(init[f.k]||[]).slice(0,f.max);});
@@ -258,7 +276,9 @@ function ask(title,fields,init,ok){
   let h='<form>'+dls()+'<h3>'+esc(title)+'</h3>';
   fields.forEach(f=>{
     if(f.t==='head'){h+='<h4>'+esc(f.l)+'</h4>';return;}
+    if(f.t==='note'){h+='<p class="tip" style="margin:6px 0">'+esc(f.l)+'</p>';return;}
     const v=init[f.k]!=null?init[f.k]:'';
+    if(f.t==='chk'){h+='<label class="ck"><input type="checkbox" name="'+f.k+'"'+(v?' checked':'')+'><span>'+esc(f.l)+'</span></label>';return;}
     if(f.t==='chips'){
       h+='<div class="fld"><span class="fl">'+esc(f.l)+'</span><div class="chips" data-chips="'+f.k+'"></div><select data-ci="'+f.k+'"></select></div>';return;}
     if(f.t==='sel'){
@@ -313,8 +333,9 @@ function ask(title,fields,init,ok){
     e.preventDefault();
     const v={};
     fields.forEach(f=>{
-      if(f.t==='head')return;
-      if(f.t==='chips')v[f.k]=cv[f.k].slice();
+      if(f.t==='head'||f.t==='note')return;
+      if(f.t==='chk')v[f.k]=fm.elements[f.k].checked;
+      else if(f.t==='chips')v[f.k]=cv[f.k].slice();
       else if(f.t==='pw')v[f.k]=fm.elements[f.k].value;
       else v[f.k]=fm.elements[f.k].value.trim();
     });
@@ -370,6 +391,54 @@ function editList(title,key){
 const fdOf=id=>S.folders.find(x=>x.id===id);
 const flOf=(fid,id)=>{const F=fdOf(fid);return F?F.files.find(x=>x.id===id):null;};
 const toggleIn=(a,v)=>{const i=a.indexOf(v);if(i>=0)a.splice(i,1);else a.push(v);};
+
+/* ---- 編成 → 厳選予定への追加／パーティのコピー ---- */
+const gkey=g=>g.slice().sort().join('|');
+const hasTodo=(a,name,quest,goals)=>S.accounts[a].some(x=>x.name===name&&x.quest===quest&&gkey(x.goals)===gkey(goals));
+function addToTodo(f,quest){
+  const cand=f.slots.map((s,i)=>({s:s,i:i})).filter(x=>x.s.name&&x.s.fruits.length);
+  if(!cand.length){alert('実が登録されているキャラがいません');return;}
+  const fields=[
+    {t:'note',l:'追加先は、各キャラの持ち主アカウントです。持ち主が未設定のキャラは、下で選んだアカウントに入ります。同じ内容がすでに厳選予定にあるものは、チェックが外れています。クエスト名は「'+(quest||'未設定')+'」になります。'},
+    {k:'dflt',l:'持ち主が未設定のキャラの追加先',t:'sel',opts:S.accountNames.slice(),strict:true,req:1}];
+  const init={dflt:S.accountNames[acc]};
+  cand.forEach(x=>{
+    const a=x.s.accountIndex>=0?x.s.accountIndex:acc;
+    const dup=hasTodo(a,x.s.name,quest,x.s.fruits);
+    fields.push({k:'c'+x.i,t:'chk',l:x.s.name+(x.s.accountIndex>=0?'［'+S.accountNames[a]+'］':'［持ち主未設定］')+'：'+x.s.fruits.join('・')+(dup?'【登録済み】':'')});
+    init['c'+x.i]=!dup;
+  });
+  ask('厳選予定に追加',fields,init,v=>{
+    const da=Math.max(0,S.accountNames.indexOf(v.dflt));
+    let n=0,skip=0;
+    cand.forEach(x=>{
+      if(!v['c'+x.i])return;
+      const a=x.s.accountIndex>=0?x.s.accountIndex:da;
+      if(hasTodo(a,x.s.name,quest,x.s.fruits)){skip++;return;}
+      S.accounts[a].push({id:uid(),name:x.s.name,quest:quest,goals:x.s.fruits.slice(0,4)});n++;
+    });
+    if(!n)return skip?'選んだものはすべて登録済みです':'追加するキャラにチェックを入れてください';
+    commit();
+    alert(n+'件を厳選予定に追加しました'+(skip?'（登録済みの'+skip+'件はスキップ）':''));
+  });
+}
+function partyText(t,quest){
+  const L=['【'+(t.title||'パーティ')+'】'+(quest||'')];
+  if(t.guardian)L.push('守護獣：'+t.guardian);
+  t.slots.forEach((s,i)=>{
+    if(!s.name&&!s.fruits.length&&!s.crest.length)return;
+    L.push((i+1)+'. '+(s.name||'-'));
+    if(s.fruits.length)L.push('　実：'+s.fruits.join(' / '));
+    if(s.crest.length)L.push('　紋章：'+s.crest.join(' / '));
+  });
+  return L.join('\n');
+}
+async function doCopy(text){
+  let ok=false;
+  try{await navigator.clipboard.writeText(text);ok=true;}catch(e){}
+  if(ok){setStatus('コピーしました');setTimeout(()=>{if(status==='コピーしました')setStatus('');},2500);}
+  else ask('コピー（全選択してコピー）',[{k:'j',l:'テキスト',t:'area',ro:1,rows:10}],{j:text},null);
+}
 
 const ACT={
   tab(id){tab=id;render();},
@@ -438,14 +507,52 @@ const ACT={
     const L=tab==='todo'?S.accounts[acc]:tab==='done'?S.completed[acc]:tab==='bank'?S.banks[acc]:S.formations;
     const i=L.findIndex(x=>x.id===id);if(i>=0){L.splice(i,1);commit();}
   },
-  finish(id){const L=S.accounts[acc],i=L.findIndex(x=>x.id===id);if(i>=0){S.completed[acc].push(L.splice(i,1)[0]);commit();}},
+  /* 完了：使ったバンクを自分で選んだときだけ、そのバンクの登録を削除する（初期値は「なし」＝バンクはそのまま） */
+  finish(id){
+    const L=S.accounts[acc],i0=L.findIndex(x=>x.id===id);if(i0<0)return;
+    const it=L[i0],bk=S.banks[acc];
+    const lab=(b,n)=>(b.monster||'キャラ指定なし')+'：'+(b.fruits.join('・')||'実なし')+'（バンク'+(n+1)+'）';
+    const fields=[],map={};
+    uniq(it.goals).forEach((g,gi)=>{
+      const c=bk.map((b,n)=>({b:b,n:n})).filter(x=>x.b.fruits.includes(g));
+      if(!c.length)return;
+      c.sort((x,y)=>((y.b.monster===it.name)-(x.b.monster===it.name))||x.n-y.n);
+      const opts=c.map(x=>lab(x.b,x.n));
+      c.forEach((x,k)=>{map[opts[k]]=x.b.id;});
+      fields.push({k:'g'+gi,l:'「'+g+'」に使ったバンク',t:'sel',opts:opts,strict:true});
+    });
+    if(!fields.length){S.completed[acc].push(L.splice(i0,1)[0]);commit();return;}
+    ask('「'+it.name+'」を完了にする',[
+      {t:'note',l:'バンクにある実が見つかりました。使ったバンクがあれば選んでください。何も選ばなければ、バンクはそのままで完了だけします。選んだバンクの登録は削除されます（削除前の状態は、設定の「自動バックアップから復元」で戻せます）。'}
+    ].concat(fields),{},v=>{
+      const ids=uniq(Object.keys(v).filter(k=>/^g\d+$/.test(k)).map(k=>map[v[k]]));
+      if(ids.length){
+        const names=ids.map(x=>{const b=bk.find(y=>y.id===x);return b?'・'+(b.monster||'キャラ指定なし')+'（'+(b.fruits.join('・')||'実なし')+'）':'';}).filter(Boolean).join('\n');
+        if(!confirm('完了にして、次のバンクの登録を削除します。\n\n'+names+'\n\nよろしいですか？'))return '取り消しました（まだ完了していません）';
+        snapForce();
+      }
+      const j=L.findIndex(x=>x.id===id);if(j<0)return '見つかりませんでした';
+      S.completed[acc].push(L.splice(j,1)[0]);
+      ids.forEach(x=>{const n=bk.findIndex(y=>y.id===x);if(n>=0)bk.splice(n,1);});
+      commit();
+    });
+  },
   undo(id){const L=S.completed[acc],i=L.findIndex(x=>x.id===id);if(i>=0){S.accounts[acc].push(L.splice(i,1)[0]);commit();}},
   sumtoggle(){sumAll=!sumAll;render();},
 
   /* ---- 表示の絞り込み・並び替え（保存データは変わらない） ---- */
+  osum(){ui.oSum=!ui.oSum;saveUi();render();},
+  octl(){ui.oCtl=!ui.oCtl;saveUi();render();},
   tsort(id){ui.tsort=id;saveUi();render();},
-  fmode(id){ui.fmode=id;saveUi();render();},
-  ftg(id){toggleIn(ui.fsel,id);saveUi();render();},
+  ftg(id){
+    const i=ui.fsel.indexOf(id);
+    if(i>=0)ui.fsel.splice(i,1);
+    else{
+      if(ui.fsel.length>=MAXF){alert('実で絞り込めるのは'+MAXF+'つまでです。選択済みのものを外してから選んでください。');return;}
+      ui.fsel.push(id);
+    }
+    saveUi();render();
+  },
   qtg(id){toggleIn(ui.qsel,id);saveUi();render();},
   fclear(){ui.fsel=[];ui.qsel=[];saveUi();render();},
   qsort(id){ui.qsort=id;saveUi();render();},
@@ -520,6 +627,18 @@ const ACT={
     if(!confirm('削除しますか？'))return;
     const i=Fi.templates.findIndex(x=>x.id===id);if(i>=0){Fi.templates.splice(i,1);commit();}
   },
+  ttodo(id,b){
+    const Fi=flOf(b.dataset.f,b.dataset.g);if(!Fi)return;
+    const t=Fi.templates.find(x=>x.id===id);if(!t)return;
+    addToTodo(t,Fi.name);
+  },
+  tcopy(id,b){
+    const Fi=flOf(b.dataset.f,b.dataset.g);if(!Fi)return;
+    const t=Fi.templates.find(x=>x.id===id);if(!t)return;
+    doCopy(partyText(t,Fi.name));
+  },
+  ftodo(id){const f=S.formations.find(x=>x.id===id);if(f)addToTodo(f,f.quest||'');},
+  fcopy(id){const f=S.formations.find(x=>x.id===id);if(f)doCopy(partyText({title:'',guardian:f.guardian,slots:f.slots},f.quest||''));},
 
   names(){
     const f=[0,1,2,3].map(i=>({k:'n'+i,l:'アカウント'+(i+1)}));
@@ -536,7 +655,7 @@ const ACT={
   restore(){ask('復元（JSONを貼り付け）',[{k:'j',l:'JSON',t:'area'}],{},v=>{
     try{
       const o=JSON.parse(v.j);
-      if(!o||o.version!==2||!Array.isArray(o.accounts))return 'v2形式ではありません';
+      if(!o||o.version!==2||!Array.isArray(o.accounts))return '保存形式が違います';
       if(!confirm('現在のデータを上書きします。よろしいですか？'))return 'キャンセルしました';
       S=normalize(o);commit();
     }catch(e){return '復元できません: '+e.message;}
@@ -575,49 +694,72 @@ function itemCard(it,b,withBank){
   return '<div class="card"><b>'+esc(it.name)+'</b><span class="q">'+esc(it.quest)+'</span><div>'+gch(it.goals,withBank)+'</div>'+btns(b,it.id)+'</div>';
 }
 
-/* 厳選予定の実の合計（同名ごと）。タップで絞り込み（複数選択可） */
+/* 厳選予定の実の合計（同名ごと）＋バンクとの過不足。開閉できる。実をタップで絞り込み（4つまで・どれかを含む）
+   ※ 過不足は表示だけで、バンクのデータは一切変更しません */
 function sumHtml(){
-  const lists=sumAll?S.accounts:[S.accounts[acc]],banks=sumAll?S.banks:[S.banks[acc]];
-  const m=new Map();
-  lists.forEach(L=>L.forEach(it=>it.goals.forEach(g=>m.set(g,(m.get(g)||0)+1))));
-  if(!m.size)return '';
-  const rows=[...m.entries()].sort((a,b)=>b[1]-a[1]||KC(ykey(a[0]),ykey(b[0])));
-  const total=rows.reduce((a,r)=>a+r[1],0);
-  return '<div class="card"><div class="ah2"><b>厳選予定の実 合計'+(sumAll?'（全アカウント）':'（'+esc(S.accountNames[acc])+'）')+'<span class="q">全'+total+'個</span></b>'+
-    '<button class="ghost sm" data-a="sumtoggle">'+(sumAll?'このアカウントだけ':'全アカウント')+'</button></div><div class="chips">'+
-    rows.map(r=>{
-      const bn=banks.reduce((a,L)=>a+L.filter(x=>x.fruits.includes(r[0])).length,0);
-      return '<span class="chip tg'+(ui.fsel.includes(r[0])?' on':'')+'" data-a="ftg" data-id="'+esc(r[0])+'">'+esc(r[0])+' <em class="cnt">×'+r[1]+'</em>'+(bn?'<small class="mini">あるよー×'+bn+'</small>':'')+'</span>';
-    }).join('')+'</div><p class="tip">実をタップすると、その実を含む厳選だけに絞り込めます（複数選択OK）。</p></div>';
+  const accs=sumAll?[0,1,2,3]:[acc];
+  const need=new Map(),bank=new Map(),short=new Map();
+  accs.forEach(a=>{
+    const nm=new Map();
+    S.accounts[a].forEach(it=>it.goals.forEach(g=>nm.set(g,(nm.get(g)||0)+1)));
+    nm.forEach((n,g)=>{
+      const b=S.banks[a].filter(x=>x.fruits.includes(g)).length;
+      need.set(g,(need.get(g)||0)+n);
+      bank.set(g,(bank.get(g)||0)+b);
+      short.set(g,(short.get(g)||0)+Math.max(0,n-b)); /* アカウントごとに不足を数える */
+    });
+  });
+  if(!need.size)return '';
+  const rows=[...need.entries()].sort((a,b)=>b[1]-a[1]||KC(ykey(a[0]),ykey(b[0])));
+  const total=rows.reduce((a,r)=>a+r[1],0),lack=rows.reduce((a,r)=>a+(short.get(r[0])||0),0),open=ui.oSum;
+  let h='<div class="card"><div class="ah" data-a="osum"><b>📊 厳選予定の実 合計</b><span class="q">全'+total+'個 / '+(lack?'不足'+lack+'個':'バンクで足りる✓')+'</span><span class="ar">'+(open?'▾':'▸')+'</span></div>';
+  if(open){
+    h+='<div class="inner"><div class="row" style="margin-top:0"><button class="ghost sm" data-a="sumtoggle">'+(sumAll?'全アカウント → このアカウントだけにする':'このアカウント → 全アカウントにする')+'</button><span class="q">'+(sumAll?'全アカウント':esc(S.accountNames[acc]))+'</span></div><div class="chips" style="margin-top:6px">'+
+      rows.map(r=>{
+        const g=r[0],b=bank.get(g)||0,k=short.get(g)||0;
+        const st=k===0?'<small class="mini">バンクで足りる✓</small>':(b?'<small class="mini ng">バンク'+b+'・あと'+k+'</small>':'<small class="mini ng">あと'+k+'</small>');
+        return '<span class="chip tg'+(ui.fsel.includes(g)?' on':'')+'" data-a="ftg" data-id="'+esc(g)+'">'+esc(g)+' <em class="cnt">×'+r[1]+'</em>'+st+'</span>';
+      }).join('')+'</div><p class="tip">「あと」は、必要な数からバンクにある数を引いた不足です（アカウントごとに数えます。バンクは変更されません）。実をタップすると、その実を含む厳選だけに絞り込めます（4つまで。選んだ実のどれかを含むものを表示）。</p></div>';
+  }
+  return h+'</div>';
 }
 /* 厳選リスト（絞り込み＋並び替え） */
 const questSet=()=>{const m=new Map();S.accounts[acc].forEach(it=>{if(it.quest)m.set(it.quest,(m.get(it.quest)||0)+1);});return m;};
 function todoList(){
-  const fs=ui.fsel,and=ui.fmode==='and',qm=questSet(),qs=ui.qsel.filter(q=>qm.has(q));
-  const vis=it=>(!fs.length||(and?fs.every(g=>it.goals.includes(g)):fs.some(g=>it.goals.includes(g))))&&(!qs.length||qs.includes(it.quest));
+  const fs=ui.fsel,qm=questSet(),qs=ui.qsel.filter(q=>qm.has(q));
+  const vis=it=>(!fs.length||fs.some(g=>it.goals.includes(g)))&&(!qs.length||qs.includes(it.quest));
   const R=S.accounts[acc].filter(vis);
   const nk=it=>ykey(it.name),qk=it=>ykey(it.quest);
-  if(ui.tsort==='kana')R.sort((a,b)=>KC(nk(a),nk(b))||KC(qk(a),qk(b)));
-  else if(ui.tsort==='quest')R.sort((a,b)=>((!a.quest)-(!b.quest))||KC(qk(a),qk(b))||KC(nk(a),nk(b)));
-  else if(ui.tsort==='match'){const sc=it=>fs.filter(g=>it.goals.includes(g)).length;R.sort((a,b)=>sc(b)-sc(a)||KC(nk(a),nk(b)));}
+  if(ui.tsort==='quest')R.sort((a,b)=>((!a.quest)-(!b.quest))||KC(qk(a),qk(b))||KC(nk(a),nk(b)));
+  else R.sort((a,b)=>KC(nk(a),nk(b))||KC(qk(a),qk(b)));
   return R;
 }
-function ctlTodo(R){
-  const total=S.accounts[acc].length,qm=questSet(),qs=ui.qsel.filter(q=>qm.has(q));
+/* 絞り込み中の表示（パネルを閉じていても常に出る） */
+function actBar(R,total){
+  const qm=questSet(),qs=ui.qsel.filter(q=>qm.has(q));
+  if(!ui.fsel.length&&!qs.length)return '';
+  return '<div class="act"><div class="lbl">絞り込み中（タップで外せます）'+(ui.fsel.length?' ／ 実 '+ui.fsel.length+'/'+MAXF+'：どれかを含む':'')+'</div><div class="chips">'+
+    ui.fsel.map(g=>'<span class="chip tg on" data-a="ftg" data-id="'+esc(g)+'">'+esc(g)+' ×</span>').join('')+
+    qs.map(q=>'<span class="chip tg on" data-a="qtg" data-id="'+esc(q)+'">📌 '+esc(q)+' ×</span>').join('')+'</div>'+
+    '<div class="row"><button class="ghost sm" data-a="fclear">絞り込み解除</button><span class="q">表示 '+R.length+' / 全'+total+'件</span></div></div>';
+}
+/* 並び順・クエスト絞り込みのパネル（開閉できる） */
+function ctlTodo(){
+  const qm=questSet(),qs=ui.qsel.filter(q=>qm.has(q)),open=ui.oCtl;
   const ql=[...qm.entries()].sort((a,b)=>KC(ykey(a[0]),ykey(b[0])));
-  const active=ui.fsel.length||qs.length;
-  let h='<div class="card"><div class="lbl">並び順</div>'+
-    seg('tsort',[['kana','あいうえお順'],['quest','クエスト別'],['added','追加した順'],['match','選んだ実が多い順']],ui.tsort)+
-    '<div class="lbl">実で絞り込むとき</div>'+seg('fmode',[['or','どれか含む'],['and','すべて含む']],ui.fmode);
-  if(ql.length)h+='<div class="lbl">クエストで絞り込み（複数選択OK）</div><div class="chips">'+
-    ql.map(e=>'<span class="chip tg'+(qs.includes(e[0])?' on':'')+'" data-a="qtg" data-id="'+esc(e[0])+'">'+esc(e[0])+' <em class="cnt">×'+e[1]+'</em></span>').join('')+'</div>';
-  if(active)h+='<div class="row"><button class="ghost sm" data-a="fclear">絞り込み解除</button><span class="q">表示 '+R.length+' / 全'+total+'件</span></div>';
+  let h='<div class="card"><div class="ah" data-a="octl"><b>↕ 並び順・クエスト絞り込み</b><span class="q">'+(ui.tsort==='quest'?'クエスト別':'あいうえお順')+(qs.length?' / クエスト'+qs.length+'件選択中':'')+'</span><span class="ar">'+(open?'▾':'▸')+'</span></div>';
+  if(open){
+    h+='<div class="inner"><div class="lbl" style="margin-top:0">並び順</div>'+seg('tsort',[['kana','あいうえお順'],['quest','クエスト別']],ui.tsort);
+    if(ql.length)h+='<div class="lbl">クエストで絞り込み（複数選択OK）</div><div class="chips">'+
+      ql.map(e=>'<span class="chip tg'+(qs.includes(e[0])?' on':'')+'" data-a="qtg" data-id="'+esc(e[0])+'">'+esc(e[0])+' <em class="cnt">×'+e[1]+'</em></span>').join('')+'</div>';
+    h+='</div>';
+  }
   return h+'</div>';
 }
 function todoBody(){
-  const R=todoList(),B=[['finish','完了','ok'],['edit','編集'],['del','削除','red']];
-  let h=accBar()+sumHtml()+ctlTodo(R);
-  if(!R.length)return h+(S.accounts[acc].length?'<p>条件に合うものがありません。</p>':'<p>未完了はありません。右下の＋で追加できます。</p>');
+  const R=todoList(),total=S.accounts[acc].length,B=[['finish','完了','ok'],['edit','編集'],['del','削除','red']];
+  let h=accBar()+sumHtml()+ctlTodo()+actBar(R,total);
+  if(!R.length)return h+(total?'<p>条件に合うものがありません。</p>':'<p>未完了はありません。右下の＋で追加できます。</p>');
   if(ui.tsort==='quest'){
     let last=null;
     R.forEach(it=>{
@@ -637,7 +779,7 @@ function slotsHtml(f){
 const slotText=f=>[f.quest,f.title,f.guardian].concat(...f.slots.map(s=>[s.name].concat(s.fruits,s.crest))).join(' ');
 function tmplCard(t,F,Fi){
   return '<div class="card"><b>'+esc(t.title||'(名前なし)')+'</b>'+(t.guardian?'<span class="q">守護獣: '+esc(t.guardian)+'</span>':'')+slotsHtml(t)+
-    btns([['tedit','編集'],['tdup','複製'],['tdel','削除','red']],t.id,' data-f="'+F.id+'" data-g="'+Fi.id+'"')+'</div>';
+    btns([['ttodo','厳選予定に追加','ok'],['tcopy','コピー'],['tedit','編集'],['tdup','複製'],['tdel','削除','red']],t.id,' data-f="'+F.id+'" data-g="'+Fi.id+'"')+'</div>';
 }
 function sortFiles(fs){
   const k=o=>ykey(o.Fi.name),n=o=>o.Fi.templates.length;
@@ -681,12 +823,12 @@ function formList(){
     }
     h+='</div>';
   });
-  const lg=(sel.length||ui.onlyReg&&!q)?[]:S.formations.filter(f=>!q||M.test(slotText(f)));
+  const lg=(sel.length||(ui.onlyReg&&!q))?[]:S.formations.filter(f=>!q||M.test(slotText(f)));
   if(lg.length){
     h+='<div class="sub">従来の編成（フォルダ導入前に登録したもの）</div>';
     h+=lg.map(f=>'<div class="card"><b>'+esc(f.quest||'(クエスト未設定)')+'</b>'+
       (f.guardian?'<span class="q">守護獣: '+esc(f.guardian)+'</span>':'')+slotsHtml(f)+
-      btns([['edit','編集'],['del','削除','red']],f.id)+'</div>').join('');
+      btns([['ftodo','厳選予定に追加','ok'],['fcopy','コピー'],['edit','編集'],['del','削除','red']],f.id)+'</div>').join('');
   }
   if(!S.folders.length&&!lg.length)h='<p>フォルダはありません。右下の＋で追加できます。</p>';
   else if(filt&&!hits&&!lg.length)h='<p>見つかりませんでした。</p>';
@@ -696,7 +838,7 @@ function formList(){
 function ctlForm(){
   const chips='<span class="chip tg'+(ui.folSel.length?'':' on')+'" data-a="fol" data-id="">すべて</span>'+
     S.folders.map(F=>'<span class="chip tg'+(ui.folSel.includes(F.id)?' on':'')+'" data-a="fol" data-id="'+F.id+'">📁 '+esc(F.name)+'</span>').join('');
-  return '<div class="card"><div class="lbl">フォルダで絞り込み（複数選択OK）</div><div class="chips">'+chips+'</div>'+
+  return '<div class="card"><div class="lbl" style="margin-top:0">フォルダで絞り込み（複数選択OK）</div><div class="chips">'+chips+'</div>'+
     '<div class="lbl">ファイルの並び順（フォルダ内）</div>'+
     seg('qsort',[['reg','登録ありを上に'],['kana','あいうえお順'],['cnt','登録数が多い順']],ui.qsort)+
     '<div class="row"><button class="sm '+(ui.onlyReg?'sel':'ghost')+'" data-a="onlyreg">登録ありだけ表示'+(ui.onlyReg?'：ON':'')+'</button></div></div>';
@@ -736,7 +878,7 @@ function render(){
       '<p>'+esc(loginMsg)+'</p></div>';return;}
   if(!S){A.innerHTML='<div class="box">データ読込中…</div>';return;}
   const T5=[['todo','未完了'],['done','完了'],['bank','バンク'],['form','編成'],['set','設定']];
-  A.innerHTML='<header><span><b>モンスト厳選管理 v2</b><span class="bd">'+BUILD+'</span></span><span id="st">'+esc(status)+'</span></header><main>'+
+  A.innerHTML='<header><span><b>モンスト厳選管理</b><span class="bd">'+BUILD+'</span></span><span id="st">'+esc(status)+'</span></header><main>'+
     (readonly?'<div class="warn">この画面は古い版です（クラウドのデータの方が新しい版で保存されています）。データを上書きして消してしまわないよう、保存を止めています。ページを再読込（キャッシュ削除）してください。</div>':'')+
     (conflict?'<div class="warn">別の端末などで先に更新されています。<button data-a="reload">クラウドの最新を読み込む</button>（この画面の未保存の変更は破棄されます）</div>':'')+
     body()+'</main>'+
