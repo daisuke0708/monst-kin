@@ -75,7 +75,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=3;
-const BUILD='2026.12.04-i';
+const BUILD='2026.12.04-j';
 const MAXF=4;
 const RECV_FOLDER='もらった編成';
 const OLD_DEF=['加撃','加命','加速','将命削り','兵命削り'];
@@ -434,11 +434,11 @@ function slotsFromV(v){
 const formFields=()=>[{k:'quest',l:'クエスト',list:'dl-quest'},{k:'guardian',l:'守護獣（1体）',t:'sel',opts:optGuard()},...slotFields()];
 const formInit=f=>slotInit(f,{quest:f.quest,guardian:f.guardian});
 const formFromV=(v,id)=>({id:id||uid(),quest:canon(v.quest,SRC()['dl-quest']),guardian:v.guardian,slots:slotsFromV(v)});
-const tmplFields=()=>[{k:'title',l:'テンプレ名（空欄なら、先頭のキャラ名から自動で付けます）'},{k:'guardian',l:'守護獣（1体）',t:'sel',opts:optGuard()},...slotFields()];
+const tmplFields=()=>[{k:'title',l:'テンプレ名（最初はファイル名が入っています。変えたいときだけ書き換えてください）'},{k:'guardian',l:'守護獣（1体）',t:'sel',opts:optGuard()},...slotFields()];
 const tmplInit=t=>slotInit(t,{title:t.title,guardian:t.guardian});
 const autoTitle=sl=>{const s=sl.find(x=>x.name);return s?s.name+'パ':'パーティ';};
 const tmplOk=v=>[0,1,2,3].some(i=>v['n'+i])?null:'キャラを1体以上入れてください';
-const tmplFromV=(v,id)=>{const sl=slotsFromV(v);return {id:id||uid(),title:clean(v.title)||autoTitle(sl),quest:'',guardian:v.guardian,slots:sl};};
+const tmplFromV=(v,id,def)=>{const sl=slotsFromV(v);return {id:id||uid(),title:clean(v.title)||def||autoTitle(sl),quest:'',guardian:v.guardian,slots:sl};};
 
 function editList(title,key){
   ask(title,[{k:'t',l:'1行に1つ。消すと選択肢から消えます。全部消して保存すると、初期の一覧に戻ります。',t:'area',rows:16}],{t:S[key].join('\n')},v=>{
@@ -703,16 +703,16 @@ const ACT={
   },
   tadd(id,b){
     const Fi=flOf(b.dataset.f,id);if(!Fi)return;
-    ask('パーティ追加（'+Fi.name+'）',tmplFields(),{},v=>{
+    ask('パーティ追加（'+Fi.name+'）',tmplFields(),{title:Fi.name},v=>{
       const e=tmplOk(v);if(e)return e;
-      Fi.templates.push(tmplFromV(v));openFi.add(Fi.id);commit();});
+      Fi.templates.push(tmplFromV(v,undefined,Fi.name));openFi.add(Fi.id);commit();});
   },
   tedit(id,b){
     const Fi=flOf(b.dataset.f,b.dataset.g);if(!Fi)return;
     const i=Fi.templates.findIndex(x=>x.id===id);if(i<0)return;
     ask('テンプレ編集',tmplFields(),tmplInit(Fi.templates[i]),v=>{
       const e=tmplOk(v);if(e)return e;
-      Fi.templates[i]=tmplFromV(v,id);commit();});
+      Fi.templates[i]=tmplFromV(v,id,Fi.name);commit();});
   },
   tdup(id,b){
     const Fi=flOf(b.dataset.f,b.dataset.g);if(!Fi)return;
