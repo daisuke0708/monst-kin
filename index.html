@@ -29,6 +29,10 @@ button.sm{padding:3px 8px;font-size:12px}
 .chip b{cursor:pointer;margin-left:6px;color:#f99}
 .chip .mini{font-size:10px;color:#8e8;margin-left:6px}
 .chip em.cnt{font-style:normal;font-weight:bold;color:#fc6;margin-left:2px}
+.chip.tg{cursor:pointer;border:1px solid transparent}
+.chip.tg.on{background:#6cf;color:#012;font-weight:bold}
+.chip.tg.on em.cnt{color:#012}
+.chip.tg.on .mini{color:#063}
 .row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .slot{font-size:13px;color:#ccd;margin-top:8px;padding-top:6px;border-top:1px solid #2c3038}
 .crumb{color:#9aa;font-size:13px;margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -49,6 +53,9 @@ dialog::backdrop{background:#000a}
 .inner{margin-top:8px;padding-left:8px;border-left:2px solid #2c3038}
 .srch{margin-bottom:10px}
 .hit{color:#9aa;font-size:12px;margin:0 0 8px}
+.ctl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.ctl select{width:auto;flex:1;min-width:150px;font-size:14px;padding:6px}
+.tip{color:#9aa;font-size:12px;margin:0 0 8px}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -92,6 +99,23 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const uniq=a=>[...new Set(a.filter(Boolean))];
 const arr=x=>Array.isArray(x)?x.map(String).filter(Boolean):String(x==null?'':x).split(/[,、\s\/]+/).filter(Boolean);
 const norm=s=>String(s==null?'':s).normalize('NFKC').toLowerCase();
+
+/* ---- 五十音順の並べ替え用キー（漢字は下の表で読みに置き換え。表にない漢字は文字コード順になる） ---- */
+const YOMI=[['試練の間','しれんのま'],['空中庭園','くうちゅうていえん'],['桃源郷','とうげんきょう'],['黄泉','よみ'],['星墓','せいぼ'],['第','だい']];
+function ykey(s){
+  let t=String(s==null?'':s).normalize('NFKC');
+  YOMI.forEach(p=>{t=t.split(p[0]).join(p[1]);});
+  return t.replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).toLowerCase();
+}
+const KC=(a,b)=>a.localeCompare(b,'ja',{numeric:true});
+
+/* ---- 表示設定（この端末だけに保存。クラウドのデータには影響しません） ---- */
+const UIK='monst_ui_v1';
+let ui={tsort:'kana',fmode:'or',fsel:[],qsort:'reg',folSel:[]};
+try{Object.assign(ui,JSON.parse(localStorage.getItem(UIK)||'{}'));}catch(e){}
+if(!Array.isArray(ui.fsel))ui.fsel=[];
+if(!Array.isArray(ui.folSel))ui.folSel=[];
+const saveUi=()=>{try{localStorage.setItem(UIK,JSON.stringify(ui));}catch(e){}};
 
 /* 初期ファイルを、フォルダ名が一致するフォルダに足す（同名ファイルは足さない） */
 function seed(fo){
@@ -407,6 +431,16 @@ const ACT={
   undo(id){const L=S.completed[acc],i=L.findIndex(x=>x.id===id);if(i>=0){S.accounts[acc].push(L.splice(i,1)[0]);commit();}},
   sumtoggle(){sumAll=!sumAll;render();},
 
+  /* ---- 表示の絞り込み・並び替え（保存データは変わらない） ---- */
+  ftg(id){const i=ui.fsel.indexOf(id);if(i>=0)ui.fsel.splice(i,1);else ui.fsel.push(id);saveUi();render();},
+  fclear(){ui.fsel=[];saveUi();render();},
+  fmode(){ui.fmode=ui.fmode==='and'?'or':'and';saveUi();render();},
+  fol(id){
+    if(!id)ui.folSel=[];
+    else{const i=ui.folSel.indexOf(id);if(i>=0)ui.folSel.splice(i,1);else ui.folSel.push(id);}
+    saveUi();render();
+  },
+
   /* ---- フォルダ／ファイル／パーティ（タップで開閉） ---- */
   ftoggle(id){if(openF.has(id))openF.delete(id);else openF.add(id);render();},
   fitoggle(id){if(openFi.has(id))openFi.delete(id);else openFi.add(id);render();},
@@ -524,37 +558,69 @@ function accBar(){
 function itemCard(it,b,withBank){
   return '<div class="card"><b>'+esc(it.name)+'</b><span class="q">'+esc(it.quest)+'</span><div>'+gch(it.goals,withBank)+'</div>'+btns(b,it.id)+'</div>';
 }
-/* 厳選予定の実の合計（同名ごと） */
+const optHtml=(list,cur)=>list.map(o=>'<option value="'+o[0]+'"'+(cur===o[0]?' selected':'')+'>'+o[1]+'</option>').join('');
+
+/* 厳選予定の実の合計（同名ごと）。タップで絞り込み（複数選択可） */
 function sumHtml(){
   const lists=sumAll?S.accounts:[S.accounts[acc]],banks=sumAll?S.banks:[S.banks[acc]];
   const m=new Map();
   lists.forEach(L=>L.forEach(it=>it.goals.forEach(g=>m.set(g,(m.get(g)||0)+1))));
   if(!m.size)return '';
-  const rows=[...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],'ja'));
+  const rows=[...m.entries()].sort((a,b)=>b[1]-a[1]||KC(ykey(a[0]),ykey(b[0])));
   const total=rows.reduce((a,r)=>a+r[1],0);
   return '<div class="card"><div class="ah2"><b>厳選予定の実 合計'+(sumAll?'（全アカウント）':'（'+esc(S.accountNames[acc])+'）')+'<span class="q">全'+total+'個</span></b>'+
     '<button class="ghost sm" data-a="sumtoggle">'+(sumAll?'このアカウントだけ':'全アカウント')+'</button></div><div class="chips">'+
     rows.map(r=>{
       const bn=banks.reduce((a,L)=>a+L.filter(x=>x.fruits.includes(r[0])).length,0);
-      return '<span class="chip">'+esc(r[0])+' <em class="cnt">×'+r[1]+'</em>'+(bn?'<small class="mini">あるよー×'+bn+'</small>':'')+'</span>';
+      return '<span class="chip tg'+(ui.fsel.includes(r[0])?' on':'')+'" data-a="ftg" data-id="'+esc(r[0])+'">'+esc(r[0])+' <em class="cnt">×'+r[1]+'</em>'+(bn?'<small class="mini">あるよー×'+bn+'</small>':'')+'</span>';
     }).join('')+'</div></div>';
+}
+/* 厳選リスト（絞り込み＋並び替え） */
+function todoList(){
+  const fs=ui.fsel,and=ui.fmode==='and';
+  const vis=it=>!fs.length||(and?fs.every(g=>it.goals.includes(g)):fs.some(g=>it.goals.includes(g)));
+  const R=S.accounts[acc].filter(vis);
+  const nk=it=>ykey(it.name),qk=it=>ykey(it.quest);
+  if(ui.tsort==='kana')R.sort((a,b)=>KC(nk(a),nk(b))||KC(qk(a),qk(b)));
+  else if(ui.tsort==='quest')R.sort((a,b)=>((!a.quest)-(!b.quest))||KC(qk(a),qk(b))||KC(nk(a),nk(b)));
+  else if(ui.tsort==='match'){const sc=it=>fs.filter(g=>it.goals.includes(g)).length;R.sort((a,b)=>sc(b)-sc(a)||KC(nk(a),nk(b)));}
+  return R;
+}
+function ctlTodo(R){
+  const total=S.accounts[acc].length;
+  let h='<div class="ctl"><select id="tsort">'+optHtml([['kana','五十音順（キャラ名）'],['quest','クエスト名順'],['added','追加した順'],['match','選んだ実が多い順']],ui.tsort)+'</select>'+
+    '<button class="ghost sm" data-a="fmode">'+(ui.fmode==='and'?'選んだ実を すべて含む':'選んだ実の どれか含む')+'</button></div>';
+  if(ui.fsel.length){
+    h+='<div class="chips">'+ui.fsel.map(g=>'<span class="chip tg on" data-a="ftg" data-id="'+esc(g)+'">'+esc(g)+' ×</span>').join('')+
+      '<button class="ghost sm" data-a="fclear">絞り込み解除</button></div><p class="hit">表示 '+R.length+' / 全'+total+'件</p>';
+  }else if(total)h+='<p class="tip">上の「厳選予定の実 合計」の実をタップすると、その実を含むものだけに絞り込めます（複数選択OK）。</p>';
+  return h;
 }
 function slotsHtml(f){
   return f.slots.map((s,i)=>'<div class="slot"><b>'+(i+1)+'. '+esc(s.name||'-')+'</b>'+(s.accountIndex>=0?'<span class="q">['+esc(S.accountNames[s.accountIndex])+']</span>':'')+
     '<div>'+fch(s.fruits)+'</div><div>'+cch(s.crest)+'</div></div>').join('');
 }
 
-/* ---- 編成タブ：検索＋タップで開閉 ---- */
+/* ---- 編成タブ：フォルダ絞り込み＋並び替え＋検索＋タップで開閉 ---- */
 const slotText=f=>[f.quest,f.title,f.guardian].concat(...f.slots.map(s=>[s.name].concat(s.fruits,s.crest))).join(' ');
 function tmplCard(t,F,Fi){
   return '<div class="card"><b>'+esc(t.title||'(名前なし)')+'</b>'+(t.guardian?'<span class="q">守護獣: '+esc(t.guardian)+'</span>':'')+slotsHtml(t)+
     btns([['tedit','編集'],['tdup','複製'],['tdel','削除','red']],t.id,' data-f="'+F.id+'" data-g="'+Fi.id+'"')+'</div>';
 }
+function sortFiles(fs){
+  const k=o=>ykey(o.Fi.name),n=o=>o.Fi.templates.length;
+  if(ui.qsort==='kana')fs.sort((a,b)=>KC(k(a),k(b)));
+  else if(ui.qsort==='cnt')fs.sort((a,b)=>n(b)-n(a)||KC(k(a),k(b)));
+  else fs.sort((a,b)=>((n(b)>0)-(n(a)>0))||KC(k(a),k(b)));
+  return fs;
+}
 function formList(){
   const terms=norm(fq).split(/\s+/).filter(Boolean),q=terms.length>0;
   const mt=t=>terms.every(w=>t.includes(w));
+  const sel=ui.folSel.filter(id=>S.folders.some(F=>F.id===id));
   let h='',hits=0;
   S.folders.forEach(F=>{
+    if(sel.length&&!sel.includes(F.id))return;
     const fn=norm(F.name),fs=[];
     F.files.forEach(Fi=>{
       const base=fn+' '+norm(Fi.name);
@@ -564,6 +630,7 @@ function formList(){
       if(ts.length)fs.push({Fi:Fi,ts:ts});
     });
     if(q&&!fs.length)return;
+    sortFiles(fs);
     hits+=fs.length;
     const fo=q||openF.has(F.id),n=F.files.reduce((a,y)=>a+y.templates.length,0);
     h+='<div class="card"><div class="ah" data-a="ftoggle" data-id="'+F.id+'"><b>📁 '+esc(F.name)+'</b><span class="q">ファイル'+F.files.length+'件 / パーティ'+n+'件</span><span class="ar">'+(fo?'▾':'▸')+'</span></div>';
@@ -583,7 +650,7 @@ function formList(){
     }
     h+='</div>';
   });
-  const lg=S.formations.filter(f=>!q||mt(norm(slotText(f))));
+  const lg=sel.length?[]:S.formations.filter(f=>!q||mt(norm(slotText(f))));
   if(lg.length){
     h+='<div class="sub">従来の編成（フォルダ導入前に登録したもの）</div>';
     h+=lg.map(f=>'<div class="card"><b>'+esc(f.quest||'(クエスト未設定)')+'</b>'+
@@ -595,16 +662,22 @@ function formList(){
   else if(q)h='<p class="hit">'+hits+'件のファイルがヒット（ファイル名・キャラ・実・紋章・守護獣・テンプレ名から検索）</p>'+h;
   return h;
 }
+function ctlForm(){
+  const chips='<span class="chip tg'+(ui.folSel.length?'':' on')+'" data-a="fol" data-id="">すべて</span>'+
+    S.folders.map(F=>'<span class="chip tg'+(ui.folSel.includes(F.id)?' on':'')+'" data-a="fol" data-id="'+F.id+'">📁 '+esc(F.name)+'</span>').join('');
+  return '<div class="chips" style="margin-bottom:6px">'+chips+'</div>'+
+    '<div class="ctl"><select id="qsort">'+optHtml([['reg','登録ありを上に（→五十音順）'],['kana','五十音順'],['cnt','登録数が多い順']],ui.qsort)+'</select></div>';
+}
 function formBody(){
-  return '<div class="srch"><input id="fq" type="search" placeholder="🔍 クエスト・キャラ・実・紋章・守護獣で検索（スペース区切りで絞り込み）" value="'+esc(fq)+'" autocomplete="off"></div><div id="fres">'+formList()+'</div>';
+  return ctlForm()+'<div class="srch"><input id="fq" type="search" placeholder="🔍 クエスト・キャラ・実・紋章・守護獣で検索（スペース区切りで絞り込み）" value="'+esc(fq)+'" autocomplete="off"></div><div id="fres">'+formList()+'</div>';
 }
 function body(){
   if(tab==='todo'){
-    const L=S.accounts[acc];
-    return accBar()+sumHtml()+(L.length?L.map(it=>itemCard(it,[['finish','完了','ok'],['edit','編集'],['del','削除','red']],true)).join(''):'<p>未完了はありません。右下の＋で追加できます。</p>');
+    const R=todoList();
+    return accBar()+sumHtml()+ctlTodo(R)+(R.length?R.map(it=>itemCard(it,[['finish','完了','ok'],['edit','編集'],['del','削除','red']],true)).join(''):(S.accounts[acc].length?'<p>条件に合うものがありません。</p>':'<p>未完了はありません。右下の＋で追加できます。</p>'));
   }
   if(tab==='done'){
-    const L=S.completed[acc];
+    const L=S.completed[acc].slice().sort((a,b)=>KC(ykey(a.name),ykey(b.name)));
     return accBar()+(L.length?L.map(it=>itemCard(it,[['undo','未完了に戻す'],['edit','編集'],['del','削除','red']],false)).join(''):'<p>完了はありません。</p>');
   }
   if(tab==='bank'){
@@ -649,6 +722,11 @@ document.addEventListener('input',e=>{
     fq=e.target.value;
     const r=$('#fres');if(r)r.innerHTML=formList();
   }
+});
+document.addEventListener('change',e=>{
+  const t=e.target;if(!t||!t.id)return;
+  if(t.id==='tsort'){ui.tsort=t.value;saveUi();render();}
+  else if(t.id==='qsort'){ui.qsort=t.value;saveUi();render();}
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target&&e.target.id==='pw')ACT.pwlogin();
