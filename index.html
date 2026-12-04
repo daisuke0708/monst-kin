@@ -76,7 +76,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.04-k';
+const BUILD='2026.12.04-l';
 const MAXF=4;
 const RECV_FOLDER='もらった編成';
 const OLD_DEF=['加撃','加命','加速','将命削り','兵命削り'];
@@ -146,6 +146,23 @@ if(ui.tsort!=='kana'&&ui.tsort!=='quest')ui.tsort='kana';
 ui.fsel=ui.fsel.slice(0,MAXF);
 if(typeof ui.lastQuest!=='string')ui.lastQuest='';
 const saveUi=()=>{try{localStorage.setItem(UIK,JSON.stringify(ui));}catch(e){}};
+
+/* ---- ホーム画面のアイコンと名前（この端末のこのブラウザだけに保存） ---- */
+const HK='monst_home_v1';
+let home={name:'',icon:''};
+try{const o=JSON.parse(localStorage.getItem(HK)||'{}');if(typeof o.name==='string')home.name=o.name;if(typeof o.icon==='string'&&o.icon.indexOf('data:image/')===0)home.icon=o.icon;}catch(e){}
+const saveHome=()=>{try{localStorage.setItem(HK,JSON.stringify(home));return true;}catch(e){return false;}};
+function applyHome(){
+  try{
+    let m=document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if(home.name){if(!m){m=document.createElement('meta');m.name='apple-mobile-web-app-title';document.head.appendChild(m);}m.content=home.name;}
+    else if(m)m.remove();
+    let l=document.querySelector('link[rel="apple-touch-icon"]');
+    if(home.icon){if(!l){l=document.createElement('link');l.rel='apple-touch-icon';document.head.appendChild(l);}l.href=home.icon;}
+    else if(l)l.remove();
+  }catch(e){}
+}
+applyHome();
 
 function seed(fo){
   Object.keys(SEED).forEach(n=>{
@@ -405,6 +422,77 @@ function ask(title,fields,init,ok){
   d.showModal();
 }
 
+/* ---- ホーム画面のアイコンと名前の設定（写真を選んで、画面上で切り抜く） ---- */
+function iconDlg(){
+  const d=$('#dlg'),N=270;
+  d.innerHTML='<form onsubmit="return false"><h3>ホーム画面のアイコンと名前</h3>'+
+    '<label>名前（ホーム画面のアイコンの下に出ます。6文字くらいまで）<input id="icn" value="'+esc(home.name)+'" autocomplete="off"></label>'+
+    '<label>アイコンにする写真を選ぶ<input id="icf" type="file" accept="image/*"></label>'+
+    '<canvas id="icc" width="'+N+'" height="'+N+'" style="width:'+N+'px;max-width:100%;touch-action:none;border-radius:12px;background:#0f1114;display:block;margin:8px auto"></canvas>'+
+    '<label>拡大<input id="icz" type="range" min="1" max="4" step="0.01" value="1"></label>'+
+    '<p class="tip">写真を指でドラッグすると、位置が動きます。四角の中が、アイコンになります（角は、iPhoneが自動で丸めます）。</p>'+
+    '<p class="tip">保存したあと、Safariで、ホーム画面の古いアイコンを削除して、もう一度「ホーム画面に追加」をしてください。この設定は、このブラウザだけに保存されます。</p>'+
+    '<div class="row"><button type="button" id="cx" class="ghost">閉じる</button><button type="button" id="icr" class="ghost">元に戻す</button><button type="button" id="ics">保存</button></div></form>';
+  const cv=d.querySelector('#icc'),zs=d.querySelector('#icz'),fi=d.querySelector('#icf');
+  let img=null,cur=null,base=1,zoom=1,ox=0,oy=0;
+  if(home.icon){const c=new Image();c.onload=()=>{cur=c;paint(cv,1);};c.src=home.icon;}
+  function clampPos(){
+    if(!img)return;
+    const s=base*zoom,mx=Math.max(0,(img.width*s-N)/2),my=Math.max(0,(img.height*s-N)/2);
+    ox=Math.min(mx,Math.max(-mx,ox));oy=Math.min(my,Math.max(-my,oy));
+  }
+  function paint(c,k){
+    const g=c.getContext('2d');
+    g.fillStyle='#14161a';g.fillRect(0,0,c.width,c.height);
+    if(img){
+      const s=base*zoom*k,w=img.width*s,h=img.height*s;
+      g.drawImage(img,c.width/2-w/2+ox*k,c.height/2-h/2+oy*k,w,h);
+    }else if(cur){g.drawImage(cur,0,0,c.width,c.height);}
+  }
+  paint(cv,1);
+  fi.addEventListener('change',()=>{
+    const f=fi.files&&fi.files[0];if(!f)return;
+    const u=URL.createObjectURL(f),im=new Image();
+    im.onload=()=>{
+      img=im;base=N/Math.min(im.width,im.height);zoom=1;ox=0;oy=0;zs.value=1;
+      URL.revokeObjectURL(u);paint(cv,1);
+    };
+    im.onerror=()=>{URL.revokeObjectURL(u);alert('この写真は読み込めませんでした。別の写真を選んでください');};
+    im.src=u;
+  });
+  zs.addEventListener('input',()=>{zoom=+zs.value;clampPos();paint(cv,1);});
+  let drag=null;
+  cv.addEventListener('pointerdown',e=>{if(!img)return;drag={x:e.clientX,y:e.clientY,ox:ox,oy:oy};try{cv.setPointerCapture(e.pointerId);}catch(_){}});
+  cv.addEventListener('pointermove',e=>{
+    if(!drag||!img)return;
+    const r=N/cv.getBoundingClientRect().width;
+    ox=drag.ox+(e.clientX-drag.x)*r;oy=drag.oy+(e.clientY-drag.y)*r;
+    clampPos();paint(cv,1);
+  });
+  const end=()=>{drag=null;};
+  cv.addEventListener('pointerup',end);
+  cv.addEventListener('pointercancel',end);
+  d.querySelector('#cx').onclick=()=>d.close();
+  d.querySelector('#icr').onclick=()=>{
+    if(!confirm('名前とアイコンを、元に戻しますか？（ホーム画面にすでにあるアイコンは、変わりません）'))return;
+    home={name:'',icon:''};saveHome();applyHome();d.close();render();
+  };
+  d.querySelector('#ics').onclick=()=>{
+    const nm=clean(d.querySelector('#icn').value);
+    let icon=home.icon;
+    if(img){
+      const out=document.createElement('canvas');out.width=180;out.height=180;
+      paint(out,180/N);
+      try{icon=out.toDataURL('image/png');}catch(e){alert('アイコンを作れませんでした');return;}
+    }
+    home={name:nm,icon:icon};
+    if(!saveHome()){alert('この端末に保存できませんでした。写真を小さいものにして、もう一度試してください');return;}
+    applyHome();d.close();render();
+    alert('保存しました。\n\nSafariで、ホーム画面の古いアイコンを削除して、もう一度「ホーム画面に追加」をしてください。ホーム画面のアプリの中ではなく、Safariで開いた状態から追加します。');
+  };
+  d.showModal();
+}
+
 /* ---- 入力項目の定義 ---- */
 const FRUIT_F=k=>({k:k,t:'chips',l:'わくわくの実（4つまで）',pl:'わくわくの実',max:4,opts:optFruit()});
 const itemFields=()=>[{k:'name',l:'キャラ名（入力すると候補が出ます）',list:'dl-char'},{k:'quest',l:'クエスト（前回の入力が入っています）',list:'dl-quest'},FRUIT_F('goals')];
@@ -562,6 +650,7 @@ const ACT={
       sb.auth.updateUser({password:v.p1}).then(({error})=>{alert(error?'設定できませんでした: '+error.message:'パスワードを設定しました。次からは、メールとパスワードでログインできます。');});
     });
   },
+  homeicon(){iconDlg();},
   async reload(){try{await load();render();}catch(e){fatalMsg=e.message||String(e);render();}},
   add(){
     if(tab==='todo')ask('追加',itemFields(),{goals:[],quest:ui.lastQuest||''},v=>{
@@ -1050,6 +1139,7 @@ function body(){
   return '<div class="card"><div class="row"><button data-a="names">アカウント名（4つまとめて）</button></div>'+
       '<div class="row"><button class="ghost" data-a="traits">実の候補</button><button class="ghost" data-a="crests">紋章の候補</button><button class="ghost" data-a="guards">守護獣の候補</button></div></div>'+
     '<div class="card"><div class="row"><button data-a="contacts">友達の登録（'+S.contacts.length+'人）</button></div><p class="q">友達のメールアドレスと名前を登録すると、持ち主の名前と、送信先の候補に出ます。</p></div>'+
+    '<div class="card"><div class="row"><button data-a="homeicon">ホーム画面のアイコンと名前</button></div><p class="q">'+(home.icon||home.name?'設定済み'+(home.name?'：'+esc(home.name):''):'写真を切り抜いて、iPhoneのホーム画面用のアイコンにできます。')+'（このブラウザだけに保存されます）</p></div>'+
     '<div class="card"><div class="row"><button data-a="setpw">パスワードを設定</button></div><p class="q">設定すると、メールとパスワードでログインできます。</p></div>'+
     '<div class="card"><div class="row"><button data-a="backup">バックアップ表示</button><button data-a="restore" class="ghost">復元</button></div>'+
       '<div class="row"><button data-a="snaps" class="ghost">自動バックアップから復元（この端末）</button></div><p class="q">データが消えたときの保険です。この端末に最大8世代、自動で残ります。</p></div>'+
