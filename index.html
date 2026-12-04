@@ -66,6 +66,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;color:#e8e8ea;font-size:14p
 label.ck input{width:auto;margin-top:5px}
 .badge{background:#c33;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:6px}
 .badge.g{background:#2a7}
+.chip.gdone{background:#1a1d22;color:#667;text-decoration:line-through}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -74,8 +75,8 @@ const SB_URL='https://ooiztmbhtkqxbxmxewmg.supabase.co';
 const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
-const APP_VER=3;
-const BUILD='2026.12.04-j';
+const APP_VER=4;
+const BUILD='2026.12.04-k';
 const MAXF=4;
 const RECV_FOLDER='もらった編成';
 const OLD_DEF=['加撃','加命','加速','将命削り','兵命削り'];
@@ -158,7 +159,7 @@ const defFolders=()=>seed([]);
 const blank=()=>({version:2,listsVer:LV,appVer:APP_VER,traits:FRUITS.slice(),crests:CRESTS.slice(),guardians:GUARDS.slice(),
   accountNames:['アカウント1','アカウント2','アカウント3','アカウント4'],
   accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),contacts:[],seedVer:SV});
-const normItem=it=>({id:it.id||uid(),name:it.name||'',quest:it.quest||'',goals:arr(it.goals).slice(0,4)});
+const normItem=it=>({id:it.id||uid(),name:it.name||'',quest:it.quest||'',goals:arr(it.goals).slice(0,4),got:arr(it.got).slice(0,4)});
 const normBank=b=>({id:b.id||uid(),monster:b.monster||'',fruits:arr(b.fruits).slice(0,4)});
 function normForm(f){
   const sl=Array.isArray(f.slots)?f.slots:[];
@@ -589,7 +590,7 @@ const ACT={
       ask('編集',itemFields(),{name:it.name,quest:it.quest,goals:it.goals},v=>{
         const CL=SRC(),name=canon(v.name,CL['dl-char']),quest=canon(v.quest,CL['dl-quest']);
         if(!name)return 'キャラ名を入れてください';
-        L[i]={id:id,name:name,quest:quest,goals:v.goals};commit();});
+        L[i]={id:id,name:name,quest:quest,goals:v.goals,got:(it.got||[]).filter(x=>v.goals.includes(x))};commit();});
     }else if(tab==='bank'){
       const L=S.banks[acc],i=L.findIndex(x=>x.id===id);if(i<0)return;
       ask('バンク編集',bankFields(),{monster:L[i].monster,fruits:L[i].fruits},v=>{
@@ -611,7 +612,7 @@ const ACT={
     const it=L[i0],bk=S.banks[acc];
     const lab=(b,n)=>(b.monster||'キャラ指定なし')+'：'+(b.fruits.join('・')||'実なし')+'（バンク'+(n+1)+'）';
     const fields=[],map={};
-    uniq(it.goals).forEach((g,gi)=>{
+    uniq(remain(it)).forEach((g,gi)=>{
       const c=bk.map((b,n)=>({b:b,n:n})).filter(x=>x.b.fruits.includes(g));
       if(!c.length)return;
       c.sort((x,y)=>((y.b.monster===it.name)-(x.b.monster===it.name))||x.n-y.n);
@@ -636,6 +637,13 @@ const ACT={
     });
   },
   undo(id){const L=S.completed[acc],i=L.findIndex(x=>x.id===id);if(i>=0){S.accounts[acc].push(L.splice(i,1)[0]);commit();}},
+  gtap(id,b){
+    const it=S.accounts[acc].find(x=>x.id===id);if(!it)return;
+    const i=+b.dataset.i,g=it.goals[i];if(g==null)return;
+    const st=gst(it);it.got=it.got||[];
+    if(st[i]){const k=it.got.indexOf(g);if(k>=0)it.got.splice(k,1);}else it.got.push(g);
+    commit();
+  },
   sumtoggle(){sumAll=!sumAll;render();},
 
   osum(){ui.oSum=!ui.oSum;saveUi();render();},
@@ -835,11 +843,13 @@ const ACT={
 /* ---- 表示 ---- */
 const fch=a=>(a||[]).map((g,i)=>'<span class="chip"><i>'+(i+1)+'</i>'+esc(g)+'</span>').join('');
 const cch=a=>(a||[]).map((g,i)=>'<span class="chip cr"><i>'+(i+1)+'</i>'+esc(g)+'</span>').join('');
-function gch(goals,withBank){
-  const bk=withBank?S.banks[acc]:null;
-  return (goals||[]).map((g,i)=>{
-    const n=bk?bk.filter(x=>x.fruits.includes(g)).length:0;
-    return '<span class="chip"><i>'+(i+1)+'</i>'+esc(g)+(n?'<small class="mini">あるよー'+(n>1?'×'+n:'')+'</small>':'')+'</span>';
+const gst=it=>{const d=(it.got||[]).slice();return it.goals.map(g=>{const k=d.indexOf(g);if(k>=0){d.splice(k,1);return true;}return false;});};
+const remain=it=>{const s=gst(it);return it.goals.filter((g,i)=>!s[i]);};
+function gch(it,withBank){
+  const bk=withBank?S.banks[acc]:null,st=gst(it);
+  return it.goals.map((g,i)=>{
+    const dn=withBank&&st[i],n=(bk&&!dn)?bk.filter(x=>x.fruits.includes(g)).length:0;
+    return '<span class="chip'+(withBank?' tg':'')+(dn?' gdone':'')+'"'+(withBank?' data-a="gtap" data-id="'+it.id+'" data-i="'+i+'"':'')+'><i>'+(i+1)+'</i>'+esc(g)+(dn?'<small class="mini">済</small>':(n?'<small class="mini">あるよー'+(n>1?'×'+n:'')+'</small>':''))+'</span>';
   }).join('');
 }
 function btns(a,id,ex){ex=ex||'';return '<div class="row">'+a.map(x=>'<button class="'+(x[2]||'ghost')+'" data-a="'+x[0]+'" data-id="'+id+'"'+ex+'>'+x[1]+'</button>').join('')+'</div>';}
@@ -848,7 +858,7 @@ function accBar(){
   return '<div class="tabs">'+S.accountNames.map((n,i)=>'<button class="'+(i===acc?'sel':'ghost')+'" data-a="acc" data-id="'+i+'">'+esc(n)+'</button>').join('')+'</div>';
 }
 function itemCard(it,b,withBank){
-  return '<div class="card"><b>'+esc(it.name)+'</b><span class="q">'+esc(it.quest)+'</span><div>'+gch(it.goals,withBank)+'</div>'+btns(b,it.id)+'</div>';
+  return '<div class="card"><b>'+esc(it.name)+'</b><span class="q">'+esc(it.quest)+'</span><div>'+gch(it,withBank)+'</div>'+btns(b,it.id)+'</div>';
 }
 
 function sumHtml(){
@@ -856,7 +866,7 @@ function sumHtml(){
   const need=new Map(),bank=new Map(),short=new Map();
   accs.forEach(a=>{
     const nm=new Map();
-    S.accounts[a].forEach(it=>it.goals.forEach(g=>nm.set(g,(nm.get(g)||0)+1)));
+    S.accounts[a].forEach(it=>remain(it).forEach(g=>nm.set(g,(nm.get(g)||0)+1)));
     nm.forEach((n,g)=>{
       const b=S.banks[a].filter(x=>x.fruits.includes(g)).length;
       need.set(g,(need.get(g)||0)+n);
@@ -874,14 +884,14 @@ function sumHtml(){
         const g=r[0],b=bank.get(g)||0,k=short.get(g)||0;
         const st=k===0?'<small class="mini">バンクで足りる✓</small>':(b?'<small class="mini ng">バンク'+b+'・あと'+k+'</small>':'<small class="mini ng">あと'+k+'</small>');
         return '<span class="chip tg'+(ui.fsel.includes(g)?' on':'')+'" data-a="ftg" data-id="'+esc(g)+'">'+esc(g)+' <em class="cnt">×'+r[1]+'</em>'+st+'</span>';
-      }).join('')+'</div><p class="tip">「あと」は、必要な数からバンクにある数を引いた不足です（アカウントごとに数えます。バンクは変更されません）。実をタップすると、その実を含む厳選だけに絞り込めます（4つまで。選んだ実のどれかを含むものを表示）。</p></div>';
+      }).join('')+'</div><p class="tip">「あと」は、必要な数からバンクにある数を引いた不足です（アカウントごとに数えます。バンクは変更されません）。「済」にした実は数に入りません。実をタップすると、その実を含む厳選だけに絞り込めます（4つまで。選んだ実のどれかを含むものを表示）。</p></div>';
   }
   return h+'</div>';
 }
 const questSet=()=>{const m=new Map();S.accounts[acc].forEach(it=>{if(it.quest)m.set(it.quest,(m.get(it.quest)||0)+1);});return m;};
 function todoList(){
   const fs=ui.fsel,qm=questSet(),qs=ui.qsel.filter(q=>qm.has(q));
-  const vis=it=>(!fs.length||fs.some(g=>it.goals.includes(g)))&&(!qs.length||qs.includes(it.quest));
+  const vis=it=>(!fs.length||fs.some(g=>remain(it).includes(g)))&&(!qs.length||qs.includes(it.quest));
   const R=S.accounts[acc].filter(vis);
   const nk=it=>ykey(it.name),qk=it=>ykey(it.quest);
   if(ui.tsort==='quest')R.sort((a,b)=>((!a.quest)-(!b.quest))||KC(qk(a),qk(b))||KC(nk(a),nk(b)));
