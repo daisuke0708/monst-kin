@@ -91,7 +91,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.09-f';
+const BUILD='2026.12.09-g';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -133,8 +133,8 @@ const norm=s=>String(s==null?'':s).normalize('NFKC').toLowerCase();
 const clean=s=>String(s==null?'':s).replace(/[\s\u3000]+/g,' ').trim();
 const EMAILRE=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/* ---- ゲームウィズを検索するリンク（ゲームウィズの中身は取得しません。検索を開くだけです） ---- */
-const gw=(n,k)=>n?'<a class="gw" href="https://duckduckgo.com/?q='+encodeURIComponent('\\site:gamewith.jp モンスト '+n+' '+k)+'" target="_blank" rel="noopener">🔎'+k+'</a>':'';
+/* ---- ゲームウィズを検索するリンク（ゲームウィズの中身は取得しません。検索結果の一覧を開くだけです） ---- */
+const gw=(n,k)=>n?'<a class="gw" href="https://www.google.com/search?q='+encodeURIComponent('site:gamewith.jp モンスト '+n+' '+k)+'" target="_blank" rel="noopener">🔎'+k+'</a>':'';
 
 const YOMI=[['試練の間','しれんのま'],['空中庭園','くうちゅうていえん'],['桃源郷','とうげんきょう'],['黄泉','よみ'],['星墓','せいぼ'],['天魔','てんま'],['破界','はかい'],['第','だい']];
 function ykey(s){
