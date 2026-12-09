@@ -67,6 +67,10 @@ label.ck input{width:auto;margin-top:5px}
 .badge{background:#c33;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:6px}
 .badge.g{background:#2a7}
 .chip.gdone{background:#1a1d22;color:#667;text-decoration:line-through}
+.ci{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:4px 0 8px}
+.ci input{grid-column:1/-1}
+.ci select,.ci input{padding:4px 6px}
+.ct{color:#8e8;font-size:11px;margin-left:6px;font-weight:normal}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -76,8 +80,10 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.04-l';
+const BUILD='2026.12.09-a';
 const MAXF=4;
+const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
+const ABBR={反射:'反',貫通:'貫'};
 const RECV_FOLDER='もらった編成';
 const OLD_DEF=['加撃','加命','加速','将命削り','兵命削り'];
 const FRUITS=['同族の絆・加撃','同族の絆・加命','同族の絆・加速','撃種の絆・加撃','撃種の絆・加命','撃種の絆・加速','戦型の絆・加撃','戦型の絆・加命','戦型の絆・加速',
@@ -138,6 +144,19 @@ const canon=(v,list)=>{
 };
 const rank=a=>{const m=new Map();a.filter(Boolean).forEach(x=>m.set(x,(m.get(x)||0)+1));return [...m.entries()].sort((x,y)=>y[1]-x[1]||KC(ykey(x[0]),ykey(y[0]))).map(x=>x[0]);};
 
+/* ---- キャラ情報（属性・撃種・戦型・種族）。同名は複数登録できる ---- */
+const charsOf=n=>{const k=skey(n);return k&&S&&S.chars?S.chars.filter(c=>skey(c.name)===k):[];};
+const charOf=n=>{const a=charsOf(n);return a.length===1?a[0]:null;};
+function saveChar(n,o){
+  if(!n||!o||!(o.attr||o.shot||o.type||o.race))return;
+  const K=['attr','shot','type','race'];
+  const c=charsOf(n).find(x=>K.every(k=>!o[k]||!x[k]||o[k]===x[k]));
+  if(c)K.forEach(k=>{if(o[k]&&!c[k])c[k]=o[k];});
+  else S.chars.push({name:n,attr:o.attr||'',shot:o.shot||'',type:o.type||'',race:o.race||''});
+}
+const ctagOf=c=>{const t=[c.attr,ABBR[c.shot],c.type,c.race].filter(Boolean).join('·');return t?'<small class="ct">'+esc(t)+'</small>':'';};
+const ctag=n=>{const c=charOf(n);return c?ctagOf(c):'';};
+
 const UIK='monst_ui_v1';
 let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false,oInb:false,lastQuest:''};
 try{Object.assign(ui,JSON.parse(localStorage.getItem(UIK)||'{}'));}catch(e){}
@@ -175,7 +194,7 @@ function seed(fo){
 const defFolders=()=>seed([]);
 const blank=()=>({version:2,listsVer:LV,appVer:APP_VER,traits:FRUITS.slice(),crests:CRESTS.slice(),guardians:GUARDS.slice(),
   accountNames:['アカウント1','アカウント2','アカウント3','アカウント4'],
-  accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),contacts:[],seedVer:SV});
+  accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),contacts:[],chars:[],seedVer:SV});
 const normItem=it=>({id:it.id||uid(),name:it.name||'',quest:it.quest||'',goals:arr(it.goals).slice(0,4),got:arr(it.got).slice(0,4)});
 const normBank=b=>({id:b.id||uid(),monster:b.monster||'',fruits:arr(b.fruits).slice(0,4)});
 function normForm(f){
@@ -187,6 +206,7 @@ function normTmpl(t){const n=normForm(t);n.title=t.title||'';n.quest='';return n
 const normFile=x=>({id:x.id||uid(),name:x.name||'',templates:(Array.isArray(x.templates)?x.templates:[]).map(normTmpl)});
 const normFolder=f=>({id:f.id||uid(),name:f.name||'',files:(Array.isArray(f.files)?f.files:[]).map(normFile)});
 const normContact=c=>({email:String(c&&c.email||'').normalize('NFKC').toLowerCase().trim(),name:clean(c&&c.name||'')});
+const normChar=c=>({name:clean(c&&c.name||''),attr:ATTRS.includes(c&&c.attr)?c.attr:'',shot:SHOTS.includes(c&&c.shot)?c.shot:'',type:TYPES.includes(c&&c.type)?c.type:'',race:clean(c&&c.race||'')});
 function normalize(p){
   p=p||{};const b=blank();
   const g=(k,i)=>(p[k]&&Array.isArray(p[k][i]))?p[k][i]:[];
@@ -206,6 +226,7 @@ function normalize(p){
     formations:(Array.isArray(p.formations)?p.formations:[]).map(normForm),
     folders:fo,
     contacts:(Array.isArray(p.contacts)?p.contacts:[]).map(normContact).filter(c=>c.email),
+    chars:(Array.isArray(p.chars)?p.chars:[]).map(normChar).filter(c=>c.name),
     seedVer:SV});
 }
 let sb,S=null,rev=0,user=null,tab='todo',acc=0,status='',conflict=false,saving=false,dirty=false,ready=false,fatalMsg='',loginMsg='',loginEm='';
@@ -322,7 +343,7 @@ const optGuard=()=>uniq([...S.guardians,...hist().gu]);
 const ownerOpts=()=>uniq([...S.contacts.map(c=>c.name).filter(Boolean),...rank(hist().ow)]);
 function SRC(){
   const h=hist();
-  return {'dl-char':rank(h.ch),'dl-quest':rank(h.qu),'dl-preset':presetOpts,'dl-owner':ownerOpts(),'dl-friend':friendList().map(x=>x.email)};
+  return {'dl-char':rank(h.ch.concat(S.chars.map(c=>c.name))),'dl-quest':rank(h.qu),'dl-preset':presetOpts,'dl-owner':ownerOpts(),'dl-friend':friendList().map(x=>x.email)};
 }
 
 /* ---- 入力ダイアログ（入力欄の下に、タップできる候補チップが出る） ---- */
@@ -334,6 +355,11 @@ function ask(title,fields,init,ok){
   fields.forEach(f=>{
     if(f.t==='head'){h+='<h4>'+esc(f.l)+'</h4>';return;}
     if(f.t==='note'){h+='<p class="tip" style="margin:6px 0">'+esc(f.l)+'</p>';return;}
+    if(f.t==='cinfo'){
+      const sl=(n,l,o)=>'<select data-c="'+n+'"><option value="">'+l+'</option>'+o.map(x=>'<option>'+x+'</option>').join('')+'</select>';
+      h+='<div class="ci" data-cinfo="'+f.k+'">'+sl('attr','属性',ATTRS)+sl('shot','撃種',SHOTS)+sl('type','戦型',TYPES)+'<input data-c="race" list="dl-race-l" placeholder="種族（任意）" autocomplete="off"></div>';
+      return;
+    }
     const v=init[f.k]!=null?init[f.k]:'';
     if(f.t==='chk'){h+='<label class="ck"><input type="checkbox" name="'+f.k+'"'+(v?' checked':'')+'><span>'+esc(f.l)+'</span></label>';return;}
     if(f.t==='chips'){
@@ -348,26 +374,47 @@ function ask(title,fields,init,ok){
     else c='<input name="'+f.k+'" value="'+esc(v)+'" autocomplete="off"'+(f.list?' data-sg="'+f.list+'"':'')+'>'+(f.list?'<div class="sg" data-sgbox="'+f.k+'"></div>':'');
     h+='<label>'+esc(f.l)+c+'</label>';
   });
+  if(fields.some(f=>f.t==='cinfo'))h+='<datalist id="dl-race-l">'+rank(S.chars.map(c=>c.race)).map(x=>'<option value="'+esc(x)+'">').join('')+'</datalist>';
   h+='<div class="row"><button type="button" id="cx" class="ghost">閉じる</button>'+(ok?'<button>OK</button>':'')+'</div></form>';
   d.innerHTML=h;
   const fm=d.querySelector('form');
+
+  d.querySelectorAll('[data-cinfo]').forEach(w=>{
+    const f=fields.find(x=>x.k===w.dataset.cinfo),ni=fm.elements[f.nameKey];
+    const setv=o=>w.querySelectorAll('[data-c]').forEach(e=>{e.value=(o&&o[e.dataset.c])||'';});
+    const fill=()=>{const c=charOf(ni.value);if(c)setv(c);};
+    ni.addEventListener('input',fill);
+    ni.addEventListener('change',fill);
+    ni.addEventListener('pick',()=>{if(ni._pick)setv(ni._pick);});
+    setv(init[f.k]);
+  });
 
   const SRCS=SRC();
   d.querySelectorAll('input[data-sg]').forEach(inp=>{
     const box=d.querySelector('[data-sgbox="'+inp.name+'"]'),list=SRCS[inp.dataset.sg]||[];
     const show=()=>{
-      const q=inp.value.trim();let c;
+      const q=inp.value.trim(),isC=inp.dataset.sg==='dl-char';let c;
       if(!q)c=list.slice(0,8);
-      else{const M=matcher(q);c=list.filter(x=>x!==q&&M.test(x)).slice(0,8);}
-      box.innerHTML=c.map((x,i)=>'<span class="chip tg" data-sgv="'+i+'">'+esc(x)+'</span>').join('');
-      box._c=c;
+      else{const M=matcher(q);c=list.filter(x=>M.test(x)&&(x!==q||(isC&&charsOf(x).length>1))).slice(0,8);}
+      const E=[],seen=new Set();
+      c.forEach(x=>{
+        if(isC){const k=skey(x);if(seen.has(k))return;seen.add(k);}
+        const vs=isC?charsOf(x):[];
+        if(vs.length>1)vs.forEach(v=>E.push({n:x,v:v}));
+        else E.push({n:x,v:vs[0]||null});
+      });
+      box._c=E.slice(0,10);
+      box.innerHTML=box._c.map((e,i)=>'<span class="chip tg" data-sgv="'+i+'">'+esc(e.n)+(e.v?ctagOf(e.v):'')+'</span>').join('');
     };
     inp.addEventListener('input',show);
     inp.addEventListener('focus',show);
     box.addEventListener('click',e=>{
       const t=e.target.closest('[data-sgv]');if(!t||!box._c)return;
       e.preventDefault();
-      inp.value=box._c[+t.dataset.sgv];box.innerHTML='';inp.focus();
+      const e2=box._c[+t.dataset.sgv];
+      inp.value=e2.n;inp.dispatchEvent(new Event('input'));
+      inp._pick=e2.v;inp.dispatchEvent(new Event('pick'));
+      box.innerHTML='';inp.focus();
     });
   });
 
@@ -409,6 +456,7 @@ function ask(title,fields,init,ok){
     const v={};
     fields.forEach(f=>{
       if(f.t==='head'||f.t==='note')return;
+      if(f.t==='cinfo'){const o={};d.querySelectorAll('[data-cinfo="'+f.k+'"] [data-c]').forEach(e=>{o[e.dataset.c]=clean(e.value);});v[f.k]=o;return;}
       if(f.t==='chk')v[f.k]=fm.elements[f.k].checked;
       else if(f.t==='chips')v[f.k]=cv[f.k].slice();
       else if(f.t==='pw')v[f.k]=fm.elements[f.k].value;
@@ -495,8 +543,9 @@ function iconDlg(){
 
 /* ---- 入力項目の定義 ---- */
 const FRUIT_F=k=>({k:k,t:'chips',l:'わくわくの実（4つまで）',pl:'わくわくの実',max:4,opts:optFruit()});
-const itemFields=()=>[{k:'name',l:'キャラ名（入力すると候補が出ます）',list:'dl-char'},{k:'quest',l:'クエスト（前回の入力が入っています）',list:'dl-quest'},FRUIT_F('goals')];
-const bankFields=()=>[{k:'monster',l:'キャラ名（任意。空欄でも登録できます）',list:'dl-char'},FRUIT_F('fruits')];
+const CI=k=>({k:'ci',t:'cinfo',nameKey:k});
+const itemFields=()=>[{k:'name',l:'キャラ名（入力すると候補が出ます）',list:'dl-char'},CI('name'),{k:'quest',l:'クエスト（前回の入力が入っています）',list:'dl-quest'},FRUIT_F('goals')];
+const bankFields=()=>[{k:'monster',l:'キャラ名（任意。空欄でも登録できます）',list:'dl-char'},CI('monster'),FRUIT_F('fruits')];
 const bankOk=v=>(!v.monster&&!v.fruits.length)?'キャラ名か実のどちらかを入れてください':null;
 function slotFields(){
   const r=[];
@@ -658,12 +707,12 @@ const ACT={
       if(!name)return 'キャラ名を入れてください';
       if(hasTodo(acc,name,quest,v.goals)&&!confirm('同じキャラ・クエスト・実の組み合わせが、すでに登録されています。それでも追加しますか？'))return '追加を取り消しました';
       S.accounts[acc].push({id:uid(),name:name,quest:quest,goals:v.goals});
-      ui.lastQuest=quest;saveUi();commit();});
+      ui.lastQuest=quest;saveUi();saveChar(name,v.ci);commit();});
     else if(tab==='bank')ask('バンク追加',bankFields(),{fruits:[]},v=>{
       const e=bankOk(v);if(e)return e;
       const m=canon(v.monster,SRC()['dl-char']);
       if(hasBank(acc,m,v.fruits)&&!confirm('同じキャラ・同じ実のバンクが、すでに登録されています。それでも追加しますか？'))return '追加を取り消しました';
-      S.banks[acc].push({id:uid(),monster:m,fruits:v.fruits});commit();});
+      S.banks[acc].push({id:uid(),monster:m,fruits:v.fruits});saveChar(m,v.ci);commit();});
     else if(tab==='form'){
       ask('フォルダ追加',[{k:'name',l:'フォルダ名（例：滅絶）'}],{},v=>{
         if(!v.name)return 'フォルダ名を入れてください';
@@ -676,15 +725,15 @@ const ACT={
     if(tab==='todo'||tab==='done'){
       const L=tab==='todo'?S.accounts[acc]:S.completed[acc],i=L.findIndex(x=>x.id===id);if(i<0)return;
       const it=L[i];
-      ask('編集',itemFields(),{name:it.name,quest:it.quest,goals:it.goals},v=>{
+      ask('編集',itemFields(),{name:it.name,quest:it.quest,goals:it.goals,ci:charOf(it.name)},v=>{
         const CL=SRC(),name=canon(v.name,CL['dl-char']),quest=canon(v.quest,CL['dl-quest']);
         if(!name)return 'キャラ名を入れてください';
-        L[i]={id:id,name:name,quest:quest,goals:v.goals,got:(it.got||[]).filter(x=>v.goals.includes(x))};commit();});
+        L[i]={id:id,name:name,quest:quest,goals:v.goals,got:(it.got||[]).filter(x=>v.goals.includes(x))};saveChar(name,v.ci);commit();});
     }else if(tab==='bank'){
       const L=S.banks[acc],i=L.findIndex(x=>x.id===id);if(i<0)return;
-      ask('バンク編集',bankFields(),{monster:L[i].monster,fruits:L[i].fruits},v=>{
+      ask('バンク編集',bankFields(),{monster:L[i].monster,fruits:L[i].fruits,ci:charOf(L[i].monster)},v=>{
         const e=bankOk(v);if(e)return e;
-        L[i]={id:id,monster:canon(v.monster,SRC()['dl-char']),fruits:v.fruits};commit();});
+        const m=canon(v.monster,SRC()['dl-char']);L[i]={id:id,monster:m,fruits:v.fruits};saveChar(m,v.ci);commit();});
     }else if(tab==='form'){
       const i=S.formations.findIndex(x=>x.id===id);if(i<0)return;
       ask('編成編集',formFields(),formInit(S.formations[i]),v=>{
@@ -839,6 +888,26 @@ const ACT={
   fsend(id){const f=S.formations.find(x=>x.id===id);if(f)sendParty({title:'',guardian:f.guardian,slots:f.slots},f.quest||'');},
 
   shref(){shLoad().then(render);},
+  chars(){
+    ask('キャラ情報',[
+      {t:'note',l:'1行に1キャラ。「名前,属性,撃種,戦型,種族」の順で、空欄OKです。属性＝火水木光闇、撃種＝反射・貫通、戦型＝バランス・スピード・パワー・砲撃。同じ名前を複数行書くと、別のキャラとして登録され、入力時に情報つきで候補が並びます。消した行は登録から外れます。自分で用意した一覧を貼り付ければ、一括で取り込めます。'},
+      {k:'t',l:'キャラ',t:'area',rows:12}],
+      {t:S.chars.map(c=>[c.name,c.attr,c.shot,c.type,c.race].join(',')).join('\n')},v=>{
+      const L=[],seen=new Set();
+      for(const line of v.t.split('\n')){
+        const s=line.trim();if(!s)continue;
+        const p=s.split(/[,，\t]/).map(x=>clean(x)),n=p[0];
+        if(!n)return '名前が空の行があります';
+        const at=(p[1]||'').replace(/属性$/,'');
+        if(at&&!ATTRS.includes(at))return '属性が正しくありません：'+n;
+        if(p[2]&&!SHOTS.includes(p[2]))return '撃種が正しくありません：'+n;
+        if(p[3]&&!TYPES.includes(p[3]))return '戦型が正しくありません：'+n;
+        const k=[n,at,p[2],p[3],p[4]].map(x=>skey(x||'')).join('|');if(seen.has(k))continue;seen.add(k);
+        L.push({name:n,attr:at,shot:p[2]||'',type:p[3]||'',race:p[4]||''});
+      }
+      S.chars=L;commit();
+    });
+  },
   contacts(){
     ask('友達の登録（メールアドレスと名前）',[
       {t:'note',l:'1行に1人。「メールアドレス,名前」の形で入れます。例：taro@example.com,たろう。消した行は登録から外れます。登録した名前は、持ち主の名前の候補と、送信先の候補に出ます。'},
@@ -947,7 +1016,7 @@ function accBar(){
   return '<div class="tabs">'+S.accountNames.map((n,i)=>'<button class="'+(i===acc?'sel':'ghost')+'" data-a="acc" data-id="'+i+'">'+esc(n)+'</button>').join('')+'</div>';
 }
 function itemCard(it,b,withBank){
-  return '<div class="card"><b>'+esc(it.name)+'</b><span class="q">'+esc(it.quest)+'</span><div>'+gch(it,withBank)+'</div>'+btns(b,it.id)+'</div>';
+  return '<div class="card"><b>'+esc(it.name)+'</b>'+ctag(it.name)+'<span class="q">'+esc(it.quest)+'</span><div>'+gch(it,withBank)+'</div>'+btns(b,it.id)+'</div>';
 }
 
 function sumHtml(){
@@ -1133,12 +1202,13 @@ function body(){
   }
   if(tab==='bank'){
     const L=S.banks[acc];
-    return accBar()+(L.length?L.map(b=>'<div class="card"><b>'+(b.monster?esc(b.monster):'<span class="q" style="margin:0">（キャラ指定なし）</span>')+'</b><div>'+fch(b.fruits)+'</div>'+btns([['edit','編集'],['del','削除','red']],b.id)+'</div>').join(''):'<p>バンクは空です。</p>');
+    return accBar()+(L.length?L.map(b=>'<div class="card"><b>'+(b.monster?esc(b.monster):'<span class="q" style="margin:0">（キャラ指定なし）</span>')+'</b>'+ctag(b.monster)+'<div>'+fch(b.fruits)+'</div>'+btns([['edit','編集'],['del','削除','red']],b.id)+'</div>').join(''):'<p>バンクは空です。</p>');
   }
   if(tab==='form')return formBody();
   return '<div class="card"><div class="row"><button data-a="names">アカウント名（4つまとめて）</button></div>'+
       '<div class="row"><button class="ghost" data-a="traits">実の候補</button><button class="ghost" data-a="crests">紋章の候補</button><button class="ghost" data-a="guards">守護獣の候補</button></div></div>'+
     '<div class="card"><div class="row"><button data-a="contacts">友達の登録（'+S.contacts.length+'人）</button></div><p class="q">友達のメールアドレスと名前を登録すると、持ち主の名前と、送信先の候補に出ます。</p></div>'+
+    '<div class="card"><div class="row"><button data-a="chars">キャラ情報（'+S.chars.length+'件）</button></div><p class="q">入力画面で保存すると、ここに自動で溜まります。</p></div>'+
     '<div class="card"><div class="row"><button data-a="homeicon">ホーム画面のアイコンと名前</button></div><p class="q">'+(home.icon||home.name?'設定済み'+(home.name?'：'+esc(home.name):''):'写真を切り抜いて、iPhoneのホーム画面用のアイコンにできます。')+'（このブラウザだけに保存されます）</p></div>'+
     '<div class="card"><div class="row"><button data-a="setpw">パスワードを設定</button></div><p class="q">設定すると、メールとパスワードでログインできます。</p></div>'+
     '<div class="card"><div class="row"><button data-a="backup">バックアップ表示</button><button data-a="restore" class="ghost">復元</button></div>'+
