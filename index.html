@@ -118,7 +118,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.16-e';
+const BUILD='2026.12.16-f';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -290,14 +290,32 @@ const cicon=n=>{
 };
 /* クエスト名・ファイル名にキャラ名が入っていたら、そのキャラのアイコンを返す。
    「アガルタの星墓」→「アガルタ」のように「の」で区切り、長い候補から順に試す。
-   プリセットにちょうど1件ある候補だけ採用し、無ければ ''（呼び出し側で📄等を出す） */
+   「アムネディア【EX】」のような装飾（【…】・（…）・[…]）は照合前に取り除く。
+   プリセットにちょうど1件ある候補だけ採用し、無ければ ''（呼び出し側で📄等を出す）。
+   SP/α等のバリアントへの推測フォールバックはしない（素の形態をプリセットに登録する方針） */
+/* 番号クエスト→ボスキャラ対応表（2026-12-16確認。出典: ピクシブ百科事典「天魔の孤城」、
+   GameWith/Game8の各クエスト攻略。新しい番号クエストが増えたらここに追記する） */
+const QUEST_BOSS={
+  天魔:['真アマテラス','真伊達政宗','真イシス','真シヴァ','真夏侯惇','真ガラハッド','真浦島太郎','真ベリアル','真ホルス','ヴィレディ'],
+  庭園:['テイネモシリ','ゲヘナ','阿鼻','ヘルヘイム','コキュートス','カンデラ','テラ','カイリ','フェムト','デルモステル']
+};
 const questIcon=(name,cls)=>{
   if(!name)return '';
-  const parts=String(name).split('の');
+  const clean=String(name).replace(/【[^】]*】|（[^）]*）|\([^)]*\)|\[[^\]]*\]/g,'').trim();
+  const parts=clean.split('の');
   for(let i=parts.length;i>=1;i--){
     const cand=parts.slice(0,i).join('の').trim();
     if(!cand)continue;
     const p=presetOf(cand);
+    if(p.length===1)return '<span class="'+(cls||'qicon')+'">'+ciconOf(p[0])+'</span>';
+  }
+  /* 「天魔1」「試練1」「庭園1」「第1の間」のような番号クエストはボスキャラのアイコンを出す */
+  const norm=clean.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\s　]/g,'');
+  const m=norm.match(/^(?:天魔の孤城|天魔|試練)?第?(\d{1,2})の間$/)||norm.match(/^(?:天魔の孤城|天魔|試練)(\d{1,2})$/);
+  const g=norm.match(/^(?:空中庭園|庭園)?第?(\d{1,2})の園$/)||norm.match(/^(?:空中庭園|庭園)(\d{1,2})$/);
+  const boss=m?QUEST_BOSS.天魔[+m[1]-1]:(g?QUEST_BOSS.庭園[+g[1]-1]:null);
+  if(boss){
+    const p=presetOf(boss);
     if(p.length===1)return '<span class="'+(cls||'qicon')+'">'+ciconOf(p[0])+'</span>';
   }
   return '';
