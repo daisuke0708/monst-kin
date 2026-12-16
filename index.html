@@ -81,6 +81,8 @@ label.ck input{width:auto;margin-top:5px}
 .cl input{flex:1;min-width:0}
 .cl button{flex:none;white-space:nowrap;padding:6px 10px;font-size:13px}
 .ct{color:#8e8;font-size:11px;margin-left:6px;font-weight:normal}
+.cicon{width:32px;height:32px;vertical-align:middle;border-radius:6px;margin-right:6px;object-fit:cover;background:#2c3038}
+.chip .cicon{width:20px;height:20px;border-radius:4px;margin-right:4px}
 a.gw{display:inline-block;margin-left:6px;padding:0 8px;border-radius:10px;background:#2c3038;color:#6cf;font-size:12px;font-weight:normal;text-decoration:none;white-space:nowrap}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
@@ -92,7 +94,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.16-a';
+const BUILD='2026.12.16-b';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -168,7 +170,7 @@ function presetChars(){
   if(presetIdx)return presetIdx;
   presetIdx=new Map();
   (window.CHAR_PRESETS||[]).forEach(a=>{
-    const c={name:a[0],attr:a[1]||'',shot:a[2]||'',type:a[3]||'',race:a[4]||''};
+    const c={name:a[0],attr:a[1]||'',shot:a[2]||'',type:a[3]||'',race:a[4]||'',no:a[5]||0};
     const k=skey(c.name);
     if(!presetIdx.has(k))presetIdx.set(k,[]);
     presetIdx.get(k).push(c);
@@ -212,6 +214,9 @@ function saveChar(n,o){
 }
 const ctagOf=c=>{const t=[c.attr,ABBR[c.shot],c.type,c.race].filter(Boolean).join('·');return t?'<small class="ct">'+esc(t)+'</small>':'';};
 const ctag=n=>{const c=charOf(n);return c?ctagOf(c):'';};
+/* キャラアイコン（モンスト攻略Labの図鑑アイコンを図鑑No.から参照。読み込めなければ非表示） */
+const ciconOf=c=>c&&c.no?'<img class="cicon" loading="lazy" alt="'+esc(c.name)+'" src="https://game.technophere.com/monst/wp-content/uploads/monst-lab/icon/'+c.no+'.webp" onerror="this.style.display=\'none\'">':'';
+const cicon=n=>{const p=presetOf(n);return p.length===1?ciconOf(p[0]):'';};
 
 const UIK='monst_ui_v1';
 let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false,oInb:false,lastQuest:''};
@@ -544,7 +549,7 @@ function ask(title,fields,init,ok){
         else E.push({n:x,v:vs[0]||null});
       });
       box._c=E.slice(0,10);
-      box.innerHTML=box._c.map((e,i)=>'<span class="chip tg" data-sgv="'+i+'">'+esc(e.n)+(e.v?ctagOf(e.v):'')+'</span>').join('');
+      box.innerHTML=box._c.map((e,i)=>'<span class="chip tg" data-sgv="'+i+'">'+(e.v?ciconOf(e.v):'')+esc(e.n)+(e.v?ctagOf(e.v):'')+'</span>').join('');
     };
     inp.addEventListener('input',show);
     inp.addEventListener('focus',show);
@@ -1255,7 +1260,7 @@ function accBar(){
   return '<div class="tabs">'+S.accountNames.map((n,i)=>'<button class="'+(i===acc?'sel':'ghost')+'" data-a="acc" data-id="'+i+'">'+esc(n)+'</button>').join('')+'</div>';
 }
 function itemCard(it,b,withBank){
-  return '<div class="card"><b>'+esc(it.name)+'</b>'+ctag(it.name)+gw(it.name,'評価')+'<span class="q">'+esc(it.quest)+'</span>'+gw(it.quest,'攻略')+'<div>'+gch(it,withBank)+'</div>'+btns(b,it.id)+'</div>';
+  return '<div class="card">'+cicon(it.name)+'<b>'+esc(it.name)+'</b>'+ctag(it.name)+gw(it.name,'評価')+'<span class="q">'+esc(it.quest)+'</span>'+gw(it.quest,'攻略')+'<div>'+gch(it,withBank)+'</div>'+btns(b,it.id)+'</div>';
 }
 
 function sumHtml(){
@@ -1330,12 +1335,12 @@ function todoBody(){
   return h+R.map(it=>itemCard(it,B,true)).join('');
 }
 function slotsHtml(f){
-  return f.slots.map((s,i)=>'<div class="slot"><b>'+(i+1)+'. '+esc(s.name||'-')+'</b>'+ctag(s.name)+gw(s.name,'評価')+(s.accountIndex>=0?'<span class="q">['+esc(S.accountNames[s.accountIndex])+']</span>':'')+(s.owner?'<span class="q">👤'+esc(s.owner)+'</span>':'')+
+  return f.slots.map((s,i)=>'<div class="slot">'+cicon(s.name)+'<b>'+(i+1)+'. '+esc(s.name||'-')+'</b>'+ctag(s.name)+gw(s.name,'評価')+(s.accountIndex>=0?'<span class="q">['+esc(S.accountNames[s.accountIndex])+']</span>':'')+(s.owner?'<span class="q">👤'+esc(s.owner)+'</span>':'')+
     '<div>'+fch(s.fruits)+'</div><div>'+cch(s.crest)+'</div></div>').join('');
 }
 function shSlots(p){
   return (Array.isArray(p&&p.slots)?p.slots:[]).filter(s=>s&&(s.name||(s.fruits||[]).length)).map(s=>
-    '<div class="slot"><b>'+esc(s.name||'-')+'</b>'+((s.info&&typeof s.info==='object')?ctagOf(normChar(Object.assign({},s.info,{name:s.name}))):'')+(s.owner?'<span class="q">👤'+esc(s.owner)+'</span>':'')+(s.mine?'<span class="badge g">あなたのキャラ</span>':'')+
+    '<div class="slot">'+cicon(s.name)+'<b>'+esc(s.name||'-')+'</b>'+((s.info&&typeof s.info==='object')?ctagOf(normChar(Object.assign({},s.info,{name:s.name}))):'')+(s.owner?'<span class="q">👤'+esc(s.owner)+'</span>':'')+(s.mine?'<span class="badge g">あなたのキャラ</span>':'')+
     '<div>'+fch(s.fruits)+'</div><div>'+cch(s.crest)+'</div></div>').join('');
 }
 function inboxHtml(){
@@ -1442,7 +1447,7 @@ function body(){
   }
   if(tab==='bank'){
     const L=S.banks[acc];
-    return accBar()+(L.length?L.map(b=>'<div class="card"><b>'+(b.monster?esc(b.monster):'<span class="q" style="margin:0">（キャラ指定なし）</span>')+'</b>'+ctag(b.monster)+gw(b.monster,'評価')+'<div>'+fch(b.fruits)+'</div>'+btns([['edit','編集'],['del','削除','red']],b.id)+'</div>').join(''):'<p>バンクは空です。</p>');
+    return accBar()+(L.length?L.map(b=>'<div class="card">'+cicon(b.monster)+'<b>'+(b.monster?esc(b.monster):'<span class="q" style="margin:0">（キャラ指定なし）</span>')+'</b>'+ctag(b.monster)+gw(b.monster,'評価')+'<div>'+fch(b.fruits)+'</div>'+btns([['edit','編集'],['del','削除','red']],b.id)+'</div>').join(''):'<p>バンクは空です。</p>');
   }
   if(tab==='form')return formBody();
   return '<div class="card"><div class="row"><button data-a="names">アカウント名（4つまとめて）</button></div>'+
