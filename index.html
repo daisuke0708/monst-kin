@@ -108,6 +108,20 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 .prog .bar{height:6px;background:#232833;border-radius:99px;overflow:hidden}
 .prog .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6fed,#30a46c);border-radius:99px}
 .prog .cap{display:flex;justify-content:space-between;font-size:11px;color:#9aa3b2;margin-top:5px}
+.hbtn{background:#1c1f26;border:1px solid #2a2e38;border-radius:999px;padding:5px 11px;font-size:13px;margin-right:6px}
+.slot{cursor:pointer}
+.slot .ed{float:right;color:#5f6878;font-size:11px}
+.card.sel{outline:2px solid #2f6fed;outline-offset:-2px}
+.card .selmk{display:inline-block;background:#2f6fed;color:#fff;border-radius:999px;padding:0 8px;font-size:11px;margin-right:7px;vertical-align:2px}
+.chip.fsel{background:#2f6fed;border-color:#2f6fed;color:#fff;font-weight:700}
+.selbar{position:fixed;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:7;background:#1c2330;border:1px solid #2f4a73;border-radius:14px;padding:10px 12px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.selbar .cnt{font-size:13px;margin-right:auto}
+.toast{position:fixed;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:8;background:#22262f;border:1px solid #3a4356;border-radius:14px;padding:11px 13px;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.55);font-size:14px}
+.toast span{margin-right:auto}
+@keyframes hlflash{0%{outline:3px solid #f5c518}100%{outline:3px solid transparent}}
+.card.hl{animation:hlflash 2.4s ease-out}
+.srow{display:flex;align-items:center;gap:2px;width:100%;text-align:left;background:#1b1f27;border:1px solid #262b35;border-radius:12px;padding:9px 11px;margin:0 0 7px;color:#f2f3f5;font-size:14px}
+.srow .where{margin-left:auto;color:#9aa3b2;font-size:11px;white-space:nowrap}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -118,7 +132,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.16-f';
+const BUILD='2026.12.16-g';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -395,6 +409,8 @@ function normalize(p){
 }
 let sb,S=null,rev=0,user=null,tab='todo',acc=0,status='',conflict=false,saving=false,dirty=false,ready=false,fatalMsg='',loginMsg='',loginEm='';
 let readonly=false,sumAll=false,fq='',presetOpts=[];
+let selMode=false;const selItems=new Set(),selFruits=new Set();
+let undoSnap=null,undoTimer=null,hlId=null;
 const openF=new Set(),openFi=new Set();
 const SH={ok:null,in:[],out:[],err:''};
 
@@ -1013,9 +1029,242 @@ function applySettings(id,ow){
   alert('取り込みました');
 }
 
+/* ---- 取り消しトースト ---- */
+function showToast(msg,undoFn){
+  let t=$('#toast');
+  if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}
+  t.className='toast';
+  t.innerHTML='<span>'+esc(msg)+'</span>'+(undoFn?'<button type="button" class="sm" id="toastUndo">取り消す</button>':'')+'<button type="button" class="sm ghost" id="toastX">閉じる</button>';
+  t.style.display='flex';
+  clearTimeout(undoTimer);
+  undoTimer=setTimeout(()=>{t.style.display='none';undoSnap=null;},9000);
+  const x=t.querySelector('#toastX');if(x)x.onclick=()=>{t.style.display='none';clearTimeout(undoTimer);undoSnap=null;};
+  const u=t.querySelector('#toastUndo');
+  if(u)u.onclick=()=>{t.style.display='none';clearTimeout(undoTimer);if(undoFn)undoFn();};
+}
+/* 未完了／完了／バンク（対象アカウント分）の控えを取り、取り消しで戻せるようにする */
+function snapUndo(a,label){
+  undoSnap={acc:a,a:JSON.stringify(S.accounts[a]),c:JSON.stringify(S.completed[a]),b:JSON.stringify(S.banks[a])};
+  showToast(label,()=>{
+    if(!undoSnap)return;
+    S.accounts[undoSnap.acc]=JSON.parse(undoSnap.a);
+    S.completed[undoSnap.acc]=JSON.parse(undoSnap.c);
+    S.banks[undoSnap.acc]=JSON.parse(undoSnap.b);
+    undoSnap=null;commit();
+  });
+}
+
+/* ---- キャラ検索 ---- */
+let searchIdx=null;
+function buildSearchIdx(){
+  if(searchIdx)return searchIdx;
+  const used=new Set(),list=[];
+  hist().ch.forEach(n=>{if(n)used.add(skey(n));});
+  S.chars.forEach(c=>used.add(skey(c.name)));
+  const seen=new Set();
+  [...presetChars().values()].flat().forEach(c=>{
+    const k=skey(c.name)+'|'+(c.no||0);
+    if(seen.has(k))return;seen.add(k);
+    list.push({c:c,k:skey(c.name),used:used.has(skey(c.name))});
+  });
+  /* プリセットに無い登録済み・使用済みキャラも検索対象にする */
+  uniq([...hist().ch,...S.chars.map(c=>c.name)]).forEach(n=>{
+    if(!n||presetOf(n).length)return;
+    const c=charOf(n)||{name:n,attr:'',shot:'',type:'',race:'',no:0};
+    list.push({c:c,k:skey(n),used:true});
+  });
+  searchIdx=list;
+  return list;
+}
+function charLocations(name){
+  const k=skey(name),locs=[];
+  S.accounts[acc].forEach(it=>{if(skey(it.name)===k)locs.push({kind:'todo',id:it.id,label:'未完了',sub:it.quest||'（クエスト未設定）'});});
+  S.completed[acc].forEach(it=>{if(skey(it.name)===k)locs.push({kind:'done',id:it.id,label:'完了',sub:it.quest||'（クエスト未設定）'});});
+  S.banks[acc].forEach(b=>{if(b.monster&&skey(b.monster)===k)locs.push({kind:'bank',id:b.id,label:'バンク',sub:(b.fruits||[]).join('・')});});
+  S.folders.forEach(F=>F.files.forEach(Fi=>Fi.templates.forEach(t=>{
+    if(t.slots.some(sl=>skey(sl.name)===k))locs.push({kind:'tmpl',id:t.id,fid:F.id,fiid:Fi.id,label:'編成',sub:F.name+' / '+Fi.name+(t.title?' / '+t.title:'')});
+  })));
+  S.formations.forEach(f=>{
+    if(f.slots.some(sl=>skey(sl.name)===k))locs.push({kind:'form',id:f.id,label:'編成',sub:f.quest||'（クエスト未設定）'});
+  });
+  return locs;
+}
+function gotoLoc(loc){
+  selMode=false;selItems.clear();selFruits.clear();
+  if(loc.kind==='tmpl'){tab='form';fq='';ui.folSel=[];ui.onlyReg=false;saveUi();openF.add(loc.fid);openFi.add(loc.fiid);}
+  else if(loc.kind==='form'){tab='form';fq='';ui.folSel=[];ui.onlyReg=false;saveUi();}
+  else tab=loc.kind;
+  hlId=loc.id;render();
+  setTimeout(()=>{
+    const el=document.querySelector('[data-hl="'+loc.id+'"]');
+    if(el)el.scrollIntoView({behavior:'smooth',block:'center'});
+    setTimeout(()=>{hlId=null;},2600);
+  },60);
+}
+function searchDlg(){
+  const d=$('#dlg');
+  d.innerHTML='<form onsubmit="return false"><h3>キャラ検索</h3>'+
+    '<div class="cl"><input id="sq" type="search" placeholder="キャラ名の一部（ひらがなOK）" autocomplete="off"><button type="button" class="sm ghost" id="sqx">クリア</button></div>'+
+    '<div id="sres" style="margin-top:10px"></div>'+
+    '<div class="row"><button type="button" class="ghost" id="scx">閉じる</button></div></form>';
+  const inp=d.querySelector('#sq'),box=d.querySelector('#sres');
+  let results=[],locs=[],curName='';
+  const drawResults=()=>{
+    const q=inp.value.trim();
+    if(!q){box.innerHTML='<p class="q">名前を入れると候補が出ます（使っているキャラが先に出ます）。</p>';results=[];return;}
+    const qk=skey(q),qn=norm(q);
+    results=buildSearchIdx()
+      .filter(e=>e.k.includes(qk)||norm(e.c.name).includes(qn))
+      .map(e=>({e:e,rank:(e.k===qk?0:e.k.startsWith(qk)?1:2)-(e.used?3:0)}))
+      .sort((a,b)=>a.rank-b.rank||KC(ykey(a.e.c.name),ykey(b.e.c.name)))
+      .slice(0,50).map(x=>x.e);
+    if(!results.length){box.innerHTML='<p class="q">見つかりませんでした。</p>';return;}
+    box.innerHTML=results.map((e,i)=>{
+      const n=charLocations(e.c.name).length;
+      return '<button type="button" class="srow" data-si="'+i+'">'+ciconOf(e.c)+'<span><b>'+esc(e.c.name)+'</b>'+ctagOf(e.c)+'</span><span class="where">'+(n?n+'か所':'未登録')+'</span></button>';
+    }).join('')+(results.length>=50?'<p class="q">上位50件を表示しています。もう少し絞ってください。</p>':'');
+  };
+  const drawDetail=name=>{
+    curName=name;locs=charLocations(name);
+    const c=charOf(name);
+    let h='<div>'+(c?ciconOf(c):cicon(name))+'<b>'+esc(name)+'</b>'+ctag(name)+gw(name,'評価')+'</div>';
+    if(locs.length){
+      h+='<div class="lbl">登録されている場所（'+esc(S.accountNames[acc])+'）</div>'+
+        locs.map((l,i)=>'<button type="button" class="srow" data-loc="'+i+'"><span><b>'+esc(l.label)+'</b><span class="q">'+esc(l.sub)+'</span></span><span class="where">開く ›</span></button>').join('');
+    }else{
+      h+='<p class="q">このアカウントにはまだ登録がありません。</p>'+
+        '<div class="row"><button type="button" data-add="todo">未完了に追加</button><button type="button" class="ghost" data-add="bank">バンクに追加</button></div>';
+    }
+    h+='<div class="row"><button type="button" class="ghost" id="sback">← 検索結果に戻る</button></div>';
+    box.innerHTML=h;
+    const bk=box.querySelector('#sback');if(bk)bk.onclick=drawResults;
+  };
+  let deb=null;
+  inp.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(drawResults,120);});
+  d.querySelector('#sqx').onclick=()=>{inp.value='';drawResults();inp.focus();};
+  d.querySelector('#scx').onclick=()=>d.close();
+  box.onclick=e=>{
+    const r=e.target.closest('[data-si]');
+    if(r){drawDetail(results[+r.dataset.si].c.name);return;}
+    const l=e.target.closest('[data-loc]');
+    if(l){const loc=locs[+l.dataset.loc];d.close();gotoLoc(loc);return;}
+    const a=e.target.closest('[data-add]');
+    if(a){
+      const name=curName;d.close();
+      if(a.dataset.add==='todo'){
+        tab='todo';render();
+        ask('追加',itemFields(),{name:name,goals:[],quest:ui.lastQuest||'',ci:charOf(name)},v=>{
+          const CL=SRC(),nm=canon(v.name,CL['dl-char']),quest=canon(v.quest,CL['dl-quest']);
+          if(!nm)return 'キャラ名を入れてください';
+          if(hasTodo(acc,nm,quest,v.goals)&&!confirm('同じキャラ・クエスト・実の組み合わせが、すでに登録されています。それでも追加しますか？'))return '追加を取り消しました';
+          S.accounts[acc].push({id:uid(),name:nm,quest:quest,goals:v.goals});
+          ui.lastQuest=quest;saveUi();saveChar(nm,v.ci);commit();});
+      }else{
+        tab='bank';render();
+        ask('バンク追加',bankFields(),{monster:name,fruits:[],ci:charOf(name)},v=>{
+          const er=bankOk(v);if(er)return er;
+          const m=canon(v.monster,SRC()['dl-char']);
+          if(hasBank(acc,m,v.fruits)&&!confirm('同じキャラ・同じ実のバンクが、すでに登録されています。それでも追加しますか？'))return '追加を取り消しました';
+          S.banks[acc].push({id:uid(),monster:m,fruits:v.fruits});saveChar(m,v.ci);commit();});
+      }
+    }
+  };
+  drawResults();
+  d.showModal();
+  setTimeout(()=>inp.focus(),50);
+}
+
+/* ---- 編成スロットの直接編集と反映 ---- */
+/* スロットの実・紋章の変更を、対応する厳選項目・バンク・他の編成スロットへ反映する。
+   対応付け: 同じキャラ名で、クエストが一致するか実の組み合わせが変更前と一致するもの。
+   アカウントはスロットの持ち主アカウント（未設定なら今のアカウント）。 */
+function propagateSlotEdit(src,oldName,oldFruits,newFruits,newCrest,accountIndex,quest){
+  const a=accountIndex>=0?accountIndex:acc,k=skey(oldName);
+  let nItem=0,nBank=0,nSlot=0;
+  [S.accounts[a],S.completed[a]].forEach(L=>L.forEach(it=>{
+    if(skey(it.name)!==k)return;
+    if(!(quest&&skey(it.quest)===skey(quest))&&gkey(it.goals)!==gkey(oldFruits))return;
+    it.goals=newFruits.slice(0,4);
+    it.got=(it.got||[]).filter(x=>it.goals.includes(x));
+    nItem++;
+  }));
+  S.banks[a].forEach(b=>{
+    if(!b.monster||skey(b.monster)!==k||gkey(b.fruits)!==gkey(oldFruits))return;
+    b.fruits=newFruits.slice(0,4);nBank++;
+  });
+  const allSlots=[];
+  S.folders.forEach(F=>F.files.forEach(Fi=>Fi.templates.forEach(t=>t.slots.forEach(sl=>allSlots.push(sl)))));
+  S.formations.forEach(f=>f.slots.forEach(sl=>allSlots.push(sl)));
+  allSlots.forEach(sl=>{
+    if(sl===src||skey(sl.name)!==k||gkey(sl.fruits)!==gkey(oldFruits))return;
+    sl.fruits=newFruits.slice(0,4);sl.crest=newCrest.slice(0,4);nSlot++;
+  });
+  return {nItem:nItem,nBank:nBank,nSlot:nSlot};
+}
+
 const ACT={
-  tab(id){tab=id;render();if(id==='form')shLoad().then(render);},
-  acc(id){acc=+id;render();},
+  tab(id){tab=id;selMode=false;selItems.clear();selFruits.clear();render();if(id==='form')shLoad().then(render);},
+  acc(id){acc=+id;selMode=false;selItems.clear();selFruits.clear();render();},
+  search(){searchDlg();},
+  selmode(){selMode=!selMode;selItems.clear();selFruits.clear();render();},
+  selcard(id){
+    if(selItems.has(id))selItems.delete(id);else selItems.add(id);
+    render();
+  },
+  selcancel(){selMode=false;selItems.clear();selFruits.clear();render();},
+  bulkfruit(){
+    if(!selFruits.size)return;
+    snapUndo(acc,'選んだ実を「済」にしました');
+    selFruits.forEach(key=>{
+      const p=key.split(':'),it=S.accounts[acc].find(x=>x.id===p[0]);
+      if(!it)return;
+      const g=it.goals[+p[1]];if(g==null)return;
+      it.got=it.got||[];
+      if(!gst(it)[+p[1]])it.got.push(g);
+    });
+    selFruits.clear();commit();
+  },
+  bulkdone(){
+    if(!selItems.size)return;
+    snapUndo(acc,'選んだ'+selItems.size+'件を完了にしました');
+    const L=S.accounts[acc];
+    for(let i=L.length-1;i>=0;i--)if(selItems.has(L[i].id))S.completed[acc].push(L.splice(i,1)[0]);
+    selItems.clear();selFruits.clear();selMode=false;commit();
+  },
+  slotedit(id,b){
+    const i=+b.dataset.i;let f=null,quest='';
+    if(b.dataset.kind==='tmpl'){
+      const Fi=flOf(b.dataset.f,b.dataset.g);if(!Fi)return;
+      f=Fi.templates.find(x=>x.id===id);quest=Fi.name;
+    }else{
+      f=S.formations.find(x=>x.id===id);quest=f?f.quest:'';
+    }
+    if(!f)return;
+    const s=f.slots[i];if(!s||!s.name)return;
+    const oldName=s.name,oldFruits=s.fruits.slice();
+    ask('「'+oldName+'」の厳選を編集',[
+      {t:'note',l:'実・紋章を変えると、対応する未完了／完了・バンク・他の編成にも反映されます（同じキャラで、クエストが一致するか実の組み合わせが同じもの）。キャラ名を変えた場合は、このスロットだけ変わります。'},
+      {k:'name',l:'キャラ名',list:'dl-char',cb:'ci'},
+      FRUIT_F('fruits'),
+      {k:'crest',t:'chips',l:'紋章（4つまで）',pl:'紋章',max:4,opts:optCrest()}
+    ],{name:s.name,fruits:s.fruits,crest:s.crest,ci:charOf(s.name)},v=>{
+      const nm=canon(v.name,SRC()['dl-char']);
+      if(!nm)return 'キャラ名を入れてください';
+      saveChar(nm,v.ci);
+      s.name=nm;s.fruits=v.fruits;s.crest=v.crest;
+      let msg='編成を更新しました';
+      if(skey(nm)===skey(oldName)){
+        const r=propagateSlotEdit(s,oldName,oldFruits,v.fruits,v.crest,s.accountIndex,quest);
+        const parts=[];
+        if(r.nItem)parts.push('厳選'+r.nItem+'件');
+        if(r.nBank)parts.push('バンク'+r.nBank+'件');
+        if(r.nSlot)parts.push('他の編成'+r.nSlot+'か所');
+        if(parts.length)msg+='（'+parts.join('・')+'にも反映）';
+      }
+      commit();
+      showToast(msg,null);
+    });
+  },
   login(){
     const em=$('#em').value.trim();if(!em)return;
     loginEm=em;loginMsg='送信中…';render();
@@ -1100,7 +1349,7 @@ const ACT={
       c.forEach((x,k)=>{map[opts[k]]=x.b.id;});
       fields.push({k:'g'+gi,l:'「'+g+'」に使ったバンク',t:'sel',opts:opts,strict:true});
     });
-    if(!fields.length){S.completed[acc].push(L.splice(i0,1)[0]);commit();return;}
+    if(!fields.length){snapUndo(acc,'「'+it.name+'」を完了にしました');S.completed[acc].push(L.splice(i0,1)[0]);commit();return;}
     ask('「'+it.name+'」を完了にする',[
       {t:'note',l:'バンクにある実が見つかりました。使ったバンクがあれば選んでください。何も選ばなければ、バンクはそのままで完了だけします。選んだバンクの登録は削除されます（削除前の状態は、設定の「自動バックアップから復元」で戻せます）。'}
     ].concat(fields),{},v=>{
@@ -1111,6 +1360,7 @@ const ACT={
         snapForce();
       }
       const j=L.findIndex(x=>x.id===id);if(j<0)return '見つかりませんでした';
+      snapUndo(acc,'「'+it.name+'」を完了にしました');
       S.completed[acc].push(L.splice(j,1)[0]);
       ids.forEach(x=>{const n=bk.findIndex(y=>y.id===x);if(n>=0)bk.splice(n,1);});
       commit();
@@ -1120,6 +1370,11 @@ const ACT={
   gtap(id,b){
     const it=S.accounts[acc].find(x=>x.id===id);if(!it)return;
     const i=+b.dataset.i,g=it.goals[i];if(g==null)return;
+    if(selMode){
+      const key=id+':'+i;
+      if(selFruits.has(key))selFruits.delete(key);else selFruits.add(key);
+      render();return;
+    }
     const st=gst(it);it.got=it.got||[];
     if(st[i]){const k=it.got.indexOf(g);if(k>=0)it.got.splice(k,1);}else it.got.push(g);
     commit();
@@ -1354,7 +1609,7 @@ function gch(it,withBank){
   const bk=withBank?S.banks[acc]:null,st=gst(it);
   return it.goals.map((g,i)=>{
     const dn=withBank&&st[i],n=(bk&&!dn)?bk.filter(x=>x.fruits.includes(g)).length:0;
-    return '<span class="chip'+(withBank?' tg':'')+(dn?' gdone':'')+'"'+(withBank?' data-a="gtap" data-id="'+it.id+'" data-i="'+i+'"':'')+'><i>'+(i+1)+'</i>'+esc(g)+(dn?'<small class="mini">済</small>':(n?'<small class="mini">あるよー'+(n>1?'×'+n:'')+'</small>':''))+'</span>';
+    return '<span class="chip'+(withBank?' tg':'')+(dn?' gdone':'')+((selMode&&selFruits.has(it.id+':'+i))?' fsel':'')+'"'+(withBank?' data-a="gtap" data-id="'+it.id+'" data-i="'+i+'"':'')+'><i>'+(i+1)+'</i>'+esc(g)+(dn?'<small class="mini">済</small>':(n?'<small class="mini">あるよー'+(n>1?'×'+n:'')+'</small>':''))+'</span>';
   }).join('');
 }
 function btns(a,id,ex){ex=ex||'';return '<div class="row">'+a.map(x=>'<button class="'+(x[2]||'ghost')+'" data-a="'+x[0]+'" data-id="'+id+'"'+ex+'>'+x[1]+'</button>').join('')+'</div>';}
@@ -1368,7 +1623,17 @@ function progHtml(it){
   return '<div class="prog"><div class="bar"><i style="width:'+Math.round(done/total*100)+'%"></i></div><div class="cap"><span>厳選の進み具合</span><span>'+done+' / '+total+'</span></div></div>';
 }
 function itemCard(it,b,withBank){
-  return '<div class="card">'+cicon(it.name)+'<b>'+esc(it.name)+'</b>'+ctag(it.name)+gw(it.name,'評価')+'<span class="q">'+questIcon(it.quest,'qicon-sm')+esc(it.quest)+'</span>'+gw(it.quest,'攻略')+'<div>'+gch(it,withBank)+'</div>'+progHtml(it)+btns(b,it.id)+'</div>';
+  const sel=selMode&&withBank;
+  return '<div class="card'+(sel&&selItems.has(it.id)?' sel':'')+(hlId===it.id?' hl':'')+'" data-hl="'+it.id+'"'+(sel?' data-a="selcard" data-id="'+it.id+'"':'')+'>'+
+    (sel?'<span class="selmk">'+(selItems.has(it.id)?'✓ 選択中':'タップで選択')+'</span>':'')+
+    cicon(it.name)+'<b>'+esc(it.name)+'</b>'+ctag(it.name)+gw(it.name,'評価')+'<span class="q">'+questIcon(it.quest,'qicon-sm')+esc(it.quest)+'</span>'+gw(it.quest,'攻略')+'<div>'+gch(it,withBank)+'</div>'+progHtml(it)+(sel?'':btns(b,it.id))+'</div>';
+}
+function selBarHtml(){
+  if(!selMode)return '';
+  return '<div class="selbar"><span class="cnt">キャラ'+selItems.size+'件・実'+selFruits.size+'個</span>'+
+    '<button class="sm ghost" data-a="bulkfruit"'+(selFruits.size?'':' disabled style="opacity:.45"')+'>実を済にする</button>'+
+    '<button class="sm" data-a="bulkdone"'+(selItems.size?'':' disabled style="opacity:.45"')+'>まとめて完了</button>'+
+    '<button class="sm ghost" data-a="selcancel">キャンセル</button></div>';
 }
 
 function sumHtml(){
@@ -1430,7 +1695,7 @@ function ctlTodo(){
 }
 function todoBody(){
   const R=todoList(),total=S.accounts[acc].length,B=[['finish','完了','ok'],['edit','編集'],['del','削除','red']];
-  let h=accBar()+sumHtml()+ctlTodo()+actBar(R,total);
+  let h=accBar()+'<div class="row" style="margin:0 0 10px"><button class="sm '+(selMode?'sel':'ghost')+'" data-a="selmode">'+(selMode?'選択モード：ON（カードや実をタップで選ぶ）':'☑ まとめて選ぶ')+'</button></div>'+sumHtml()+ctlTodo()+actBar(R,total)+selBarHtml();
   if(!R.length)return h+(total?'<p>条件に合うものがありません。</p>':'<p>未完了はありません。右下の＋で追加できます。</p>');
   if(ui.tsort==='quest'){
     let last=null;
@@ -1442,8 +1707,9 @@ function todoBody(){
   }
   return h+R.map(it=>itemCard(it,B,true)).join('');
 }
-function slotsHtml(f){
-  return f.slots.map((s,i)=>'<div class="slot">'+cicon(s.name)+'<b>'+(i+1)+'. '+esc(s.name||'-')+'</b>'+ctag(s.name)+gw(s.name,'評価')+(s.accountIndex>=0?'<span class="q">['+esc(S.accountNames[s.accountIndex])+']</span>':'')+(s.owner?'<span class="q">👤'+esc(s.owner)+'</span>':'')+
+function slotsHtml(f,ctx){
+  return f.slots.map((s,i)=>'<div class="slot"'+(ctx&&s.name?' data-a="slotedit" data-id="'+ctx.id+'" data-i="'+i+'" data-kind="'+ctx.kind+'"'+(ctx.fid?' data-f="'+ctx.fid+'" data-g="'+ctx.fiid+'"':'')+' title="タップで厳選を編集"':'')+'>'+
+    (ctx&&s.name?'<span class="ed">✎ 編集</span>':'')+cicon(s.name)+'<b>'+(i+1)+'. '+esc(s.name||'-')+'</b>'+ctag(s.name)+gw(s.name,'評価')+(s.accountIndex>=0?'<span class="q">['+esc(S.accountNames[s.accountIndex])+']</span>':'')+(s.owner?'<span class="q">👤'+esc(s.owner)+'</span>':'')+
     '<div>'+fch(s.fruits)+'</div><div>'+cch(s.crest)+'</div></div>').join('');
 }
 function shSlots(p){
@@ -1479,7 +1745,7 @@ function inboxHtml(){
 
 const slotText=f=>[f.quest,f.title,f.guardian].concat(...f.slots.map(s=>[s.name,s.owner].concat(s.fruits,s.crest))).join(' ');
 function tmplCard(t,F,Fi){
-  return '<div class="card"><b>'+esc(t.title||'(名前なし)')+'</b>'+(t.guardian?'<span class="q">守護獣: '+esc(t.guardian)+'</span>':'')+gw(Fi.name,'攻略')+slotsHtml(t)+
+  return '<div class="card'+(hlId===t.id?' hl':'')+'" data-hl="'+t.id+'"><b>'+esc(t.title||'(名前なし)')+'</b>'+(t.guardian?'<span class="q">守護獣: '+esc(t.guardian)+'</span>':'')+gw(Fi.name,'攻略')+slotsHtml(t,{kind:'tmpl',id:t.id,fid:F.id,fiid:Fi.id})+
     btns([['ttodo','厳選予定に追加','ok'],['tsend','友達に送る'],['tcopy','コピー'],['tedit','編集'],['tdup','複製'],['tdel','削除','red']],t.id,' data-f="'+F.id+'" data-g="'+Fi.id+'"')+'</div>';
 }
 function sortFiles(fs){
@@ -1527,8 +1793,8 @@ function formList(){
   const lg=(sel.length||(ui.onlyReg&&!q))?[]:S.formations.filter(f=>!q||M.test(slotText(f)));
   if(lg.length){
     h+='<div class="sub">従来の編成（フォルダ導入前に登録したもの）</div>';
-    h+=lg.map(f=>'<div class="card"><b>'+questIcon(f.quest)+esc(f.quest||'(クエスト未設定)')+'</b>'+gw(f.quest,'攻略')+
-      (f.guardian?'<span class="q">守護獣: '+esc(f.guardian)+'</span>':'')+slotsHtml(f)+
+    h+=lg.map(f=>'<div class="card'+(hlId===f.id?' hl':'')+'" data-hl="'+f.id+'"><b>'+questIcon(f.quest)+esc(f.quest||'(クエスト未設定)')+'</b>'+gw(f.quest,'攻略')+
+      (f.guardian?'<span class="q">守護獣: '+esc(f.guardian)+'</span>':'')+slotsHtml(f,{kind:'form',id:f.id})+
       btns([['ftodo','厳選予定に追加','ok'],['fsend','友達に送る'],['fcopy','コピー'],['edit','編集'],['del','削除','red']],f.id)+'</div>').join('');
   }
   if(!S.folders.length&&!lg.length)h='<p>フォルダはありません。右下の＋で追加できます。</p>';
@@ -1555,7 +1821,7 @@ function body(){
   }
   if(tab==='bank'){
     const L=S.banks[acc];
-    return accBar()+(L.length?L.map(b=>'<div class="card">'+cicon(b.monster)+'<b>'+(b.monster?esc(b.monster):'<span class="q" style="margin:0">（キャラ指定なし）</span>')+'</b>'+ctag(b.monster)+gw(b.monster,'評価')+'<div>'+fch(b.fruits)+'</div>'+btns([['edit','編集'],['del','削除','red']],b.id)+'</div>').join(''):'<p>バンクは空です。</p>');
+    return accBar()+(L.length?L.map(b=>'<div class="card'+(hlId===b.id?' hl':'')+'" data-hl="'+b.id+'">'+cicon(b.monster)+'<b>'+(b.monster?esc(b.monster):'<span class="q" style="margin:0">（キャラ指定なし）</span>')+'</b>'+ctag(b.monster)+gw(b.monster,'評価')+'<div>'+fch(b.fruits)+'</div>'+btns([['edit','編集'],['del','削除','red']],b.id)+'</div>').join(''):'<p>バンクは空です。</p>');
   }
   if(tab==='form')return formBody();
   return '<div class="card"><div class="row"><button data-a="names">アカウント名（4つまとめて）</button></div>'+
@@ -1583,14 +1849,15 @@ function render(){
       '<p>'+esc(loginMsg)+'</p></div>';return;}
   if(!S){A.innerHTML='<div class="box">データ読込中…</div>';return;}
   const T5=[['todo','未完了'],['done','完了'],['bank','バンク'],['form','編成'],['set','設定']],nn=nNewShares();
-  A.innerHTML='<header><span><b>モンスト厳選管理</b><span class="bd">'+BUILD+'</span></span><span id="st">'+esc(status)+'</span></header><main>'+
+  A.innerHTML='<header><span><b>モンスト厳選管理</b><span class="bd">'+BUILD+'</span></span><span><button class="hbtn" data-a="search">🔍 検索</button><span id="st">'+esc(status)+'</span></span></header><main>'+
     (readonly?'<div class="warn">この画面は古い版です（クラウドのデータの方が新しい版で保存されています）。データを上書きして消してしまわないよう、保存を止めています。ページを再読込（キャッシュ削除）してください。</div>':'')+
     (conflict?'<div class="warn">別の端末などで先に更新されています。<button data-a="reload">クラウドの最新を読み込む</button>（この画面の未保存の変更は破棄されます）</div>':'')+
     body()+'</main>'+
-    (['todo','bank','form'].includes(tab)?'<button class="fab" data-a="add">＋</button>':'')+
+    (['todo','bank','form'].includes(tab)&&!selMode?'<button class="fab" data-a="add">＋</button>':'')+
     '<nav>'+T5.map(t=>'<button class="'+(t[0]===tab?'on':'')+'" data-a="tab" data-id="'+t[0]+'">'+t[1]+(t[0]==='form'&&nn?'<span class="badge">'+nn+'</span>':'')+'</button>').join('')+'</nav>';
 }
 document.addEventListener('click',e=>{
+  if(e.target.closest('a'))return;
   const b=e.target.closest('#app [data-a]');if(!b)return;
   const f=ACT[b.dataset.a];if(f)f(b.dataset.id,b);
 });
