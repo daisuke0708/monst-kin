@@ -94,6 +94,13 @@ label.ck input{width:auto;margin-top:5px}
 .cicon.a光{background:linear-gradient(135deg,#f5c518,#c9930a)}
 .cicon.a闇{background:linear-gradient(135deg,#7c5cd6,#5333a8)}
 .chip .cicon{width:20px;height:20px;border-radius:6px;margin-right:5px}
+.cicon-ph{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;vertical-align:middle;border-radius:11px;margin-right:9px;background:#22262f;border:1px solid #2a2e38;color:#fff;font-weight:800;font-size:16px;box-sizing:border-box}
+.cicon-ph.a火{background:linear-gradient(135deg,#e5484d,#b4232a)}
+.cicon-ph.a水{background:linear-gradient(135deg,#3e9be9,#1d62b8)}
+.cicon-ph.a木{background:linear-gradient(135deg,#30a46c,#1d7a4c)}
+.cicon-ph.a光{background:linear-gradient(135deg,#f5c518,#c9930a);color:#3a2c00}
+.cicon-ph.a闇{background:linear-gradient(135deg,#7c5cd6,#5333a8)}
+.chip .cicon-ph{width:20px;height:20px;border-radius:6px;margin-right:5px;font-size:11px}
 a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#22262f;border:1px solid #313846;color:#9ec1ff;font-size:11px;font-weight:normal;text-decoration:none;white-space:nowrap}
 .prog{margin-top:11px}
 .prog .bar{height:6px;background:#232833;border-radius:99px;overflow:hidden}
@@ -109,7 +116,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.16-c';
+const BUILD='2026.12.16-d';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -229,9 +236,56 @@ function saveChar(n,o){
 }
 const ctagOf=c=>{const t=[c.attr,ABBR[c.shot],c.type,c.race].filter(Boolean).join('·');return t?'<small class="ct">'+esc(t)+'</small>':'';};
 const ctag=n=>{const c=charOf(n);return c?ctagOf(c):'';};
-/* キャラアイコン（モンスト攻略Labの図鑑アイコンを図鑑No.から参照。読み込めなければ非表示） */
-const ciconOf=c=>c&&c.no?'<img class="cicon'+(c.attr?' a'+c.attr:'')+'" loading="lazy" alt="'+esc(c.name)+'" src="https://game.technophere.com/monst/wp-content/uploads/monst-lab/icon/'+c.no+'.webp" onerror="this.style.display=\'none\'">':'';
-const cicon=n=>{const p=presetOf(n);return p.length===1?ciconOf(p[0]):'';};
+/* キャラアイコン。Monster Strike Wiki (Fandom) の図鑑アイコンを図鑑No.から参照する。
+   URLはMediaWiki形式で、ファイル名のMD5先頭1文字/2文字がパスに入る。
+   主: {No}.jpg（四角アイコン）→ 予備: Ball{No}.png（丸アイコン）→ 属性カラーの頭文字プレースホルダ。
+   ※以前使っていたモンスト攻略Labは他サイトからの埋め込みを403で拒否するため使わない */
+function md5hex(s){
+  const K=[],S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+  for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+  const bytes=[];for(let i=0;i<s.length;i++)bytes.push(s.charCodeAt(i)&255);
+  const bitLen=bytes.length*8;
+  bytes.push(128);while(bytes.length%64!==56)bytes.push(0);
+  for(let i=0;i<8;i++)bytes.push(Math.floor(bitLen/Math.pow(2,8*i))&255);
+  let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+  const rol=(x,c)=>(x<<c)|(x>>>(32-c));
+  for(let off=0;off<bytes.length;off+=64){
+    const M=[];for(let i=0;i<16;i++)M[i]=bytes[off+4*i]|(bytes[off+4*i+1]<<8)|(bytes[off+4*i+2]<<16)|(bytes[off+4*i+3]<<24);
+    let A=a0,B=b0,C=c0,D=d0;
+    for(let i=0;i<64;i++){
+      let F,g;
+      if(i<16){F=(B&C)|(~B&D);g=i;}
+      else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16;}
+      else if(i<48){F=B^C^D;g=(3*i+5)%16;}
+      else{F=C^(B|~D);g=(7*i)%16;}
+      F=(F+A+K[i]+M[g])|0;A=D;D=C;C=B;B=(B+rol(F,S[i]))|0;
+    }
+    a0=(a0+A)|0;b0=(b0+B)|0;c0=(c0+C)|0;d0=(d0+D)|0;
+  }
+  return [a0,b0,c0,d0].map(x=>[0,8,16,24].map(sh=>((x>>>sh)&255).toString(16).padStart(2,'0')).join('')).join('');
+}
+const iconUrl=fn=>{const h=md5hex(fn);return 'https://static.wikia.nocookie.net/monster-strike-enjp/images/'+h[0]+'/'+h.slice(0,2)+'/'+fn;};
+const ciconPh=c=>'<span class="cicon-ph'+(c&&c.attr?' a'+c.attr:'')+'" aria-hidden="true">'+esc((c&&c.name||'?').slice(0,1))+'</span>';
+window.iconErr=el=>{
+  if(!el.dataset.alt){el.dataset.alt='1';el.src=iconUrl('Ball'+el.dataset.no+'.png');return;}
+  const s=document.createElement('span');
+  s.className='cicon-ph'+(el.dataset.attr?' a'+el.dataset.attr:'');
+  s.setAttribute('aria-hidden','true');
+  s.textContent=(el.alt||'?').slice(0,1);
+  el.replaceWith(s);
+};
+const ciconOf=c=>{
+  if(!c)return '';
+  if(!c.no)return ciconPh(c);
+  return '<img class="cicon'+(c.attr?' a'+c.attr:'')+'" loading="lazy" alt="'+esc(c.name)+'" data-no="'+c.no+'" data-attr="'+esc(c.attr||'')+'" src="'+iconUrl(c.no+'.jpg')+'" onerror="iconErr(this)">';
+};
+const cicon=n=>{
+  if(!n||n==='-')return '';
+  const p=presetOf(n);
+  if(p.length===1)return ciconOf(p[0]);
+  const c=charOf(n);
+  return ciconPh(c||{name:n,attr:''});
+};
 
 const UIK='monst_ui_v1';
 let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false,oInb:false,lastQuest:''};
