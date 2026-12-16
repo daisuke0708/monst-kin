@@ -85,13 +85,14 @@ a.gw{display:inline-block;margin-left:6px;padding:0 8px;border-radius:10px;backg
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="chars.js" defer onload="window.__charsLoaded&&__charsLoaded()"></script>
 <script>
 const SB_URL='https://ooiztmbhtkqxbxmxewmg.supabase.co';
 const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.09-g';
+const BUILD='2026.12.16-a';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -160,12 +161,52 @@ const canon=(v,list)=>{
 const rank=a=>{const m=new Map();a.filter(Boolean).forEach(x=>m.set(x,(m.get(x)||0)+1));return [...m.entries()].sort((x,y)=>y[1]-x[1]||KC(ykey(x[0]),ykey(y[0]))).map(x=>x[0]);};
 
 /* ---- キャラ情報（属性・撃種・戦型・種族）。同名は複数登録できる ---- */
-const charsOf=n=>{const k=skey(n);return k&&S&&S.chars?S.chars.filter(c=>skey(c.name)===k):[];};
+/* プリセット辞書（chars.js、後から読み込まれる）。同名の登録済みキャラもプリセット内容に更新される。
+   プリセット自体はユーザーの保存データには書き込まない（登録済みの更新分だけが保存される） */
+let presetIdx=null;
+function presetChars(){
+  if(presetIdx)return presetIdx;
+  presetIdx=new Map();
+  (window.CHAR_PRESETS||[]).forEach(a=>{
+    const c={name:a[0],attr:a[1]||'',shot:a[2]||'',type:a[3]||'',race:a[4]||''};
+    const k=skey(c.name);
+    if(!presetIdx.has(k))presetIdx.set(k,[]);
+    presetIdx.get(k).push(c);
+  });
+  return presetIdx;
+}
+window.__charsLoaded=()=>{presetIdx=null;if(S){applyPresetUpdates();if(typeof render==='function')render();}};
+/* プリセットの版が上がったら、登録済みキャラの属性・撃種・戦型・種族をプリセット内容に更新する（一度だけ）。
+   名前は変えないので編成などの参照は壊れない。「ヤクモ」のように分岐形態（霊装/武装）しか
+   プリセットにない素の名前は、どちらの形態か決められないため触らない */
+let loadedExisting=false;
+function applyPresetUpdates(){
+  const v=window.CHAR_PRESET_VER||0;
+  if(!S||!v||(S.charPresetVer||0)>=v)return false;
+  S.chars.forEach(c=>{
+    const p=presetOf(c.name);
+    if(p.length===1)['attr','shot','type','race'].forEach(k=>{if(p[0][k])c[k]=p[0][k];});
+  });
+  const seen=new Set();
+  S.chars=S.chars.filter(c=>{const k=[skey(c.name),c.attr,c.shot,c.type,c.race].join('|');if(seen.has(k))return false;seen.add(k);return true;});
+  S.charPresetVer=v;
+  if(loadedExisting&&!readonly&&typeof save==='function')setTimeout(save,0);
+  return true;
+}
+const presetOf=n=>{const k=skey(n);return k?(presetChars().get(k)||[]):[];};
+const presetNames=()=>[...presetChars().values()].flat().map(c=>c.name);
+const presetRaces=()=>uniq([...presetChars().values()].flat().map(c=>c.race)).filter(x=>x&&!RACES.includes(x));
+const userCharsOf=n=>{const k=skey(n);return k&&S&&S.chars?S.chars.filter(c=>skey(c.name)===k):[];};
+/* プリセットに同名が1件あれば、その内容が登録済みより優先される（登録済みも更新する方針） */
+const charsOf=n=>{const p=presetOf(n);if(p.length===1)return p;const u=userCharsOf(n);return u.length?u:p;};
 const charOf=n=>{const a=charsOf(n);return a.length===1?a[0]:null;};
 function saveChar(n,o){
   if(!n||!o||!(o.attr||o.shot||o.type||o.race))return;
   const K=['attr','shot','type','race'];
-  const c=charsOf(n).find(x=>K.every(k=>!o[k]||!x[k]||o[k]===x[k]));
+  /* プリセットに同名が1件あればプリセットが正で、ユーザーの保存データには書かない。
+     手で直したい場合はプリセット側の更新で対応する */
+  if(presetOf(n).length===1)return;
+  const c=userCharsOf(n).find(x=>K.every(k=>!o[k]||!x[k]||o[k]===x[k]));
   if(c)K.forEach(k=>{if(o[k]&&!c[k])c[k]=o[k];});
   else S.chars.push({name:n,attr:o.attr||'',shot:o.shot||'',type:o.type||'',race:o.race||''});
 }
@@ -209,7 +250,7 @@ function seed(fo){
 const defFolders=()=>seed([]);
 const blank=()=>({version:2,listsVer:LV,appVer:APP_VER,traits:FRUITS.slice(),crests:CRESTS.slice(),guardians:GUARDS.slice(),
   accountNames:['アカウント1','アカウント2','アカウント3','アカウント4'],
-  accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),contacts:[],chars:[],seedVer:SV});
+  accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),contacts:[],chars:[],seedVer:SV,charPresetVer:0});
 const normItem=it=>({id:it.id||uid(),name:it.name||'',quest:it.quest||'',goals:arr(it.goals).slice(0,4),got:arr(it.got).slice(0,4)});
 const normBank=b=>({id:b.id||uid(),monster:b.monster||'',fruits:arr(b.fruits).slice(0,4)});
 function normForm(f){
@@ -242,7 +283,7 @@ function normalize(p){
     folders:fo,
     contacts:(Array.isArray(p.contacts)?p.contacts:[]).map(normContact).filter(c=>c.email),
     chars:(Array.isArray(p.chars)?p.chars:[]).map(normChar).filter(c=>c.name),
-    seedVer:SV});
+    seedVer:SV,charPresetVer:p.charPresetVer||0});
 }
 let sb,S=null,rev=0,user=null,tab='todo',acc=0,status='',conflict=false,saving=false,dirty=false,ready=false,fatalMsg='',loginMsg='',loginEm='';
 let readonly=false,sumAll=false,fq='',presetOpts=[];
@@ -285,7 +326,9 @@ async function load(){
     if(!data.payload||data.payload.version!==2)throw new Error('保存データの形式が想定と違います');
     S=normalize(data.payload);rev=data.revision;
     readonly=(data.payload.appVer||0)>APP_VER;
-  }else{S=blank();rev=0;readonly=false;}
+    loadedExisting=true;
+  }else{S=blank();rev=0;readonly=false;loadedExisting=false;}
+  applyPresetUpdates();
   conflict=false;
   snapPut();
   if(!readonly&&data&&(data.payload.seedVer!==SV||data.payload.listsVer!==LV||data.payload.appVer!==APP_VER))setTimeout(save,0);
@@ -358,7 +401,7 @@ const optGuard=()=>uniq([...S.guardians,...hist().gu]);
 const ownerOpts=()=>uniq([...S.contacts.map(c=>c.name).filter(Boolean),...rank(hist().ow)]);
 function SRC(){
   const h=hist();
-  return {'dl-char':rank(h.ch.concat(S.chars.map(c=>c.name))),'dl-quest':rank(h.qu),'dl-preset':presetOpts,'dl-owner':ownerOpts(),'dl-friend':friendList().map(x=>x.email)};
+  return {'dl-char':rank(h.ch.concat(S.chars.map(c=>c.name),presetNames())),'dl-quest':rank(h.qu),'dl-preset':presetOpts,'dl-owner':ownerOpts(),'dl-friend':friendList().map(x=>x.email)};
 }
 
 /* ---- 一覧がまとめて出る選択画面（スクロールなしで選べる） ---- */
@@ -377,7 +420,7 @@ function pickDlg(title,groups,cur,cb){
   p.showModal();
 }
 function raceDlg(cur,cb){
-  const custom=rank(S.chars.map(c=>c.race)).filter(x=>!RACES.includes(x));
+  const custom=uniq([...rank(S.chars.map(c=>c.race)),...presetRaces()]).filter(x=>!RACES.includes(x));
   const gs=[{l:'',o:RACES}];
   if(custom.length)gs.push({l:'コラボなど（これまでに入力したもの）',o:custom});
   pickDlg('種族を選ぶ',gs,cur,cb);
@@ -386,7 +429,7 @@ function raceDlg(cur,cb){
 function charDlg(name,cur,cb){
   const p=$('#pk'),st=Object.assign({attr:'',shot:'',type:'',race:''},cur||{});
   const grp=(k,o,cls)=>'<div class="'+(cls||'bg')+'">'+o.map(x=>'<button type="button" class="sm ghost" data-g="'+k+'" data-v="'+esc(x)+'">'+esc(x)+'</button>').join('')+'</div>';
-  const custom=rank(S.chars.map(c=>c.race)).filter(x=>!RACES.includes(x));
+  const custom=uniq([...rank(S.chars.map(c=>c.race)),...presetRaces()]).filter(x=>!RACES.includes(x));
   p.innerHTML='<form onsubmit="return false"><h3>'+esc(name||'キャラ')+' の詳細</h3>'+
     '<div class="lbl" style="margin-top:0">属性</div>'+grp('attr',ATTRS)+
     '<div class="lbl">撃種</div>'+grp('shot',SHOTS)+
