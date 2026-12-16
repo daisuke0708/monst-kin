@@ -6,84 +6,99 @@
 <title>モンスト厳選管理</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#14161a;color:#e8e8ea;font:15px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif;padding-bottom:70px}
-header{position:sticky;top:0;background:#1d2026;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;z-index:5}
-header b{font-size:16px}#st{font-size:12px;color:#9aa}
-header .bd{font-size:10px;color:#6a7;margin-left:6px;font-weight:normal}
-nav{display:flex;background:#1d2026;border-top:1px solid #2c3038;position:fixed;bottom:0;left:0;right:0;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;border-radius:0;background:none;color:#9aa;padding:12px 0;font-size:13px}
-nav button.on{color:#6cf;font-weight:bold}
-main{padding:12px;max-width:720px;margin:0 auto}
-.box{padding:20px;max-width:480px;margin:30px auto}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.tabs button{flex:1;min-width:70px}
-button{background:#2f6fed;color:#fff;border:0;border-radius:8px;padding:8px 12px;font-size:14px}
-button.ghost{background:#2c3038;color:#ccd}
-button.sel{background:#6cf;color:#012;font-weight:bold}
-button.red{background:#a33}
-button.sm{padding:5px 10px;font-size:13px}
-.card{background:#1d2026;border-radius:10px;padding:10px;margin-bottom:10px}
-.card.f2{background:#242932;margin:8px 0 0}
-.q{color:#9aa;font-size:13px;margin-left:6px}
-.chip{display:inline-block;background:#2c3a55;border-radius:12px;padding:1px 9px;margin:2px 4px 2px 0;font-size:13px}
-.chip i{font-style:normal;opacity:.6;margin-right:4px}
-.chip.cr{background:#4a3a2c}
+body{margin:0;background:#101216;color:#f2f3f5;font:15px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif;padding-bottom:76px}
+header{position:sticky;top:0;background:rgba(16,18,22,.92);backdrop-filter:blur(8px);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;z-index:5;border-bottom:1px solid #20242e}
+header b{font-size:17px;letter-spacing:.02em}
+#st{font-size:11px;color:#9aa3b2;background:#1c1f26;border:1px solid #2a2e38;padding:4px 9px;border-radius:999px;white-space:nowrap}
+header .bd{font-size:10px;color:#5f6878;margin-left:7px;font-weight:normal}
+nav{display:flex;gap:4px;background:#171a20;border-top:1px solid #262b35;position:fixed;bottom:0;left:0;right:0;z-index:5;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;border-radius:10px;background:none;color:#9aa3b2;padding:9px 0;font-size:12px}
+nav button.on{background:#22262f;color:#fff;font-weight:700}
+main{padding:14px 12px;max-width:720px;margin:0 auto}
+.box{padding:22px;max-width:480px;margin:34px auto;background:#171a20;border:1px solid #262b35;border-radius:16px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{flex:1;min-width:70px;background:#171a20;border:1px solid #2a2e38;color:#9aa3b2;border-radius:10px;padding:9px 0;font-size:13px}
+.tabs button.sel{background:#2f6fed;border-color:#2f6fed;color:#fff;font-weight:700}
+button{background:#2f6fed;color:#fff;border:0;border-radius:10px;padding:9px 13px;font-size:14px;cursor:pointer}
+button:active{opacity:.82}
+button.ghost{background:#22262f;color:#cfd6e2;border:1px solid #313846}
+button.sel{background:#2f6fed;color:#fff;font-weight:700}
+button.red{background:#8e2f35;color:#ffd7d9}
+button.sm{padding:6px 11px;font-size:13px;border-radius:9px}
+.card{background:#171a20;border:1px solid #262b35;border-radius:16px;padding:14px;margin-bottom:10px}
+.card.f2{background:#1b1f27;margin:8px 0 0}
+.q{color:#9aa3b2;font-size:12px;margin-left:6px}
+.chip{display:inline-block;background:#22262f;border:1px solid #313846;color:#cfd6e2;border-radius:999px;padding:2px 9px;margin:3px 5px 0 0;font-size:12px}
+.chip i{font-style:normal;opacity:.55;margin-right:4px}
+.chip.cr{background:#2a2118;border-color:#4a3a2c;color:#e8cfae}
 .chip b{cursor:pointer;margin-left:6px;color:#f99}
-.chip .mini{font-size:10px;color:#8e8;margin-left:6px}
+.chip .mini{font-size:10px;color:#7ee2a8;margin-left:6px}
 .chip .mini.ng{color:#fb8}
 .chip em.cnt{font-style:normal;font-weight:bold;color:#fc6;margin-left:2px}
-.chip.tg{cursor:pointer;border:1px solid transparent}
-.chip.tg.on{background:#6cf;color:#012;font-weight:bold}
-.chip.tg.on em.cnt{color:#012}
-.chip.tg.on .mini{color:#063}
-.chip.tg.on .mini.ng{color:#800}
-.row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center}
-.slot{font-size:13px;color:#ccd;margin-top:8px;padding-top:6px;border-top:1px solid #2c3038}
-.sub{color:#6cf;font-size:13px;margin:14px 0 6px}
-input,textarea,select{width:100%;background:#0f1114;color:#e8e8ea;border:1px solid #333a45;border-radius:6px;padding:8px;font-size:16px}
+.chip.tg{cursor:pointer}
+.chip.tg.on{background:#2f6fed;border-color:#2f6fed;color:#fff;font-weight:700}
+.chip.tg.on em.cnt{color:#fff}
+.chip.tg.on .mini{color:#cde7d6}
+.chip.tg.on .mini.ng{color:#ffd7d9}
+.chip.gdone{background:#14301f;border-color:#1f5c38;color:#7ee2a8}
+.row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center}
+.slot{font-size:13px;color:#e6e9ef;margin-top:4px;padding:10px 0 8px;border-top:1px solid #232833}
+.slot:first-of-type{border-top:none}
+.slot b{font-size:14px}
+.sub{color:#f2f3f5;font-size:14px;font-weight:700;margin:16px 0 8px}
+input,textarea,select{width:100%;background:#101216;color:#f2f3f5;border:1px solid #2a2e38;border-radius:10px;padding:9px 10px;font-size:16px}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#2f6fed}
 input:disabled,select:disabled{opacity:.5}
-label,.fld{display:block;margin:8px 0;font-size:13px;color:#9aa}
-.fl{display:block;margin-bottom:2px}
+label,.fld{display:block;margin:9px 0;font-size:13px;color:#9aa3b2}
+.fl{display:block;margin-bottom:3px}
 .chips{display:flex;flex-wrap:wrap;margin-bottom:4px}
 .sg{display:flex;flex-wrap:wrap;margin-top:4px}
-dialog h4{margin:14px 0 0;color:#6cf;border-top:1px solid #2c3038;padding-top:10px}
-dialog{background:#1d2026;color:#e8e8ea;border:1px solid #333a45;border-radius:12px;width:min(94vw,520px);max-height:88vh;overflow:auto}
-dialog::backdrop{background:#000a}
-.fab{position:fixed;right:16px;bottom:78px;width:54px;height:54px;border-radius:27px;font-size:28px;padding:0;z-index:6}
-.warn{background:#5a2b2b;padding:10px;border-radius:8px;margin-bottom:10px}
+dialog h4{margin:16px 0 0;color:#f2f3f5;border-top:1px solid #232833;padding-top:12px}
+dialog{background:#171a20;color:#f2f3f5;border:1px solid #262b35;border-radius:16px;width:min(94vw,520px);max-height:88vh;overflow:auto;padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.66)}
+.fab{position:fixed;right:16px;bottom:84px;width:54px;height:54px;border-radius:27px;font-size:28px;padding:0;z-index:6;box-shadow:0 6px 18px rgba(47,111,237,.45)}
+.warn{background:#3a2027;border:1px solid #6e3440;color:#ffd7d9;padding:11px 12px;border-radius:12px;margin-bottom:10px}
 .ah{display:flex;align-items:center;gap:8px;cursor:pointer;padding:2px 0}
-.ah .ar{margin-left:auto;color:#6cf;font-size:16px}
-.inner{margin-top:8px;padding-left:8px;border-left:2px solid #2c3038}
+.ah .ar{margin-left:auto;color:#9aa3b2;font-size:16px}
+.inner{margin-top:10px;padding-left:10px;border-left:2px solid #262b35}
 .srch{margin-bottom:10px}
-.hit{color:#9aa;font-size:12px;margin:0 0 8px}
-.tip{color:#9aa;font-size:12px;margin:8px 0 0}
+.hit{color:#9aa3b2;font-size:12px;margin:0 0 8px}
+.tip{color:#9aa3b2;font-size:12px;margin:8px 0 0}
 .seg{display:flex;gap:4px;flex-wrap:wrap}
-.lbl{color:#9aa;font-size:12px;margin:8px 0 4px}
-.act{background:#1b2a3a;border:1px solid #2f4a66;border-radius:10px;padding:8px 10px;margin-bottom:10px}
+.lbl{color:#9aa3b2;font-size:12px;margin:9px 0 4px}
+.act{background:#16202e;border:1px solid #27405e;border-radius:14px;padding:10px 12px;margin-bottom:10px}
 .act .lbl{margin-top:0}
 .act .chips{margin-bottom:0}
-label.ck{display:flex;gap:8px;align-items:flex-start;color:#e8e8ea;font-size:14px}
+label.ck{display:flex;gap:8px;align-items:flex-start;color:#f2f3f5;font-size:14px}
 label.ck input{width:auto;margin-top:5px}
-.badge{background:#c33;color:#fff;border-radius:10px;padding:0 7px;font-size:12px;margin-left:6px}
-.badge.g{background:#2a7}
-.chip.gdone{background:#1a1d22;color:#667;text-decoration:line-through}
+.badge{background:#c33;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;margin-left:6px;vertical-align:1px}
+.badge.g{background:#1f7a4c}
 .ci{margin:4px 0 8px}
 .ci .bg{display:flex;gap:4px;margin-bottom:4px}
-.ci .bg button{flex:1;padding:7px 2px;font-size:13px}
+.ci .bg button{flex:1;padding:8px 2px;font-size:13px}
 .ci .bg button[data-race]{flex:2}
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px;margin:6px 0}
-.pg button{padding:10px 2px;font-size:13px}
+.pg button{padding:11px 2px;font-size:13px}
 .pg4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:4px 0}
-.pg4 button{padding:7px 1px;font-size:12px}
+.pg4 button{padding:8px 1px;font-size:12px}
 #pk .bg{display:flex;gap:4px;margin-bottom:4px}
-#pk .bg button{flex:1;padding:7px 1px;font-size:13px}
+#pk .bg button{flex:1;padding:8px 1px;font-size:13px}
 .cl{display:flex;gap:6px;align-items:center}
 .cl input{flex:1;min-width:0}
-.cl button{flex:none;white-space:nowrap;padding:6px 10px;font-size:13px}
-.ct{color:#8e8;font-size:11px;margin-left:6px;font-weight:normal}
-.cicon{width:32px;height:32px;vertical-align:middle;border-radius:6px;margin-right:6px;object-fit:cover;background:#2c3038}
-.chip .cicon{width:20px;height:20px;border-radius:4px;margin-right:4px}
-a.gw{display:inline-block;margin-left:6px;padding:0 8px;border-radius:10px;background:#2c3038;color:#6cf;font-size:12px;font-weight:normal;text-decoration:none;white-space:nowrap}
+.cl button{flex:none;white-space:nowrap;padding:7px 11px;font-size:13px}
+.ct{color:#9aa3b2;font-size:11px;margin-left:6px;font-weight:normal}
+.cicon{width:40px;height:40px;vertical-align:middle;border-radius:11px;margin-right:9px;object-fit:cover;background:#22262f;border:1px solid #2a2e38}
+.cicon.a火{background:linear-gradient(135deg,#e5484d,#b4232a)}
+.cicon.a水{background:linear-gradient(135deg,#3e9be9,#1d62b8)}
+.cicon.a木{background:linear-gradient(135deg,#30a46c,#1d7a4c)}
+.cicon.a光{background:linear-gradient(135deg,#f5c518,#c9930a)}
+.cicon.a闇{background:linear-gradient(135deg,#7c5cd6,#5333a8)}
+.chip .cicon{width:20px;height:20px;border-radius:6px;margin-right:5px}
+a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#22262f;border:1px solid #313846;color:#9ec1ff;font-size:11px;font-weight:normal;text-decoration:none;white-space:nowrap}
+.prog{margin-top:11px}
+.prog .bar{height:6px;background:#232833;border-radius:99px;overflow:hidden}
+.prog .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6fed,#30a46c);border-radius:99px}
+.prog .cap{display:flex;justify-content:space-between;font-size:11px;color:#9aa3b2;margin-top:5px}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -94,7 +109,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.16-b';
+const BUILD='2026.12.16-c';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -215,7 +230,7 @@ function saveChar(n,o){
 const ctagOf=c=>{const t=[c.attr,ABBR[c.shot],c.type,c.race].filter(Boolean).join('·');return t?'<small class="ct">'+esc(t)+'</small>':'';};
 const ctag=n=>{const c=charOf(n);return c?ctagOf(c):'';};
 /* キャラアイコン（モンスト攻略Labの図鑑アイコンを図鑑No.から参照。読み込めなければ非表示） */
-const ciconOf=c=>c&&c.no?'<img class="cicon" loading="lazy" alt="'+esc(c.name)+'" src="https://game.technophere.com/monst/wp-content/uploads/monst-lab/icon/'+c.no+'.webp" onerror="this.style.display=\'none\'">':'';
+const ciconOf=c=>c&&c.no?'<img class="cicon'+(c.attr?' a'+c.attr:'')+'" loading="lazy" alt="'+esc(c.name)+'" src="https://game.technophere.com/monst/wp-content/uploads/monst-lab/icon/'+c.no+'.webp" onerror="this.style.display=\'none\'">':'';
 const cicon=n=>{const p=presetOf(n);return p.length===1?ciconOf(p[0]):'';};
 
 const UIK='monst_ui_v1';
@@ -1259,8 +1274,13 @@ const seg=(act,list,cur)=>'<div class="seg">'+list.map(o=>'<button class="sm '+(
 function accBar(){
   return '<div class="tabs">'+S.accountNames.map((n,i)=>'<button class="'+(i===acc?'sel':'ghost')+'" data-a="acc" data-id="'+i+'">'+esc(n)+'</button>').join('')+'</div>';
 }
+function progHtml(it){
+  const total=(it.goals||[]).length;if(!total)return '';
+  const done=gst(it).filter(Boolean).length;
+  return '<div class="prog"><div class="bar"><i style="width:'+Math.round(done/total*100)+'%"></i></div><div class="cap"><span>厳選の進み具合</span><span>'+done+' / '+total+'</span></div></div>';
+}
 function itemCard(it,b,withBank){
-  return '<div class="card">'+cicon(it.name)+'<b>'+esc(it.name)+'</b>'+ctag(it.name)+gw(it.name,'評価')+'<span class="q">'+esc(it.quest)+'</span>'+gw(it.quest,'攻略')+'<div>'+gch(it,withBank)+'</div>'+btns(b,it.id)+'</div>';
+  return '<div class="card">'+cicon(it.name)+'<b>'+esc(it.name)+'</b>'+ctag(it.name)+gw(it.name,'評価')+'<span class="q">'+esc(it.quest)+'</span>'+gw(it.quest,'攻略')+'<div>'+gch(it,withBank)+'</div>'+progHtml(it)+btns(b,it.id)+'</div>';
 }
 
 function sumHtml(){
