@@ -1,8 +1,9 @@
-const CACHE_NAME = 'monst-kin-app-v4';
+const CACHE_NAME = 'monst-kin-app-v5';
 const APP_CACHE_PREFIX = 'monst-kin-app-';
 
 const CORE_ASSETS = [
   './index.html',
+  './chars.js',
   './manifest.webmanifest'
 ];
 const CORE_PATHS = new Set(
@@ -85,7 +86,7 @@ self.addEventListener('fetch', event => {
   // ページ遷移は、アプリのルートと index.html だけを扱う（他のパスは素通し）
   if (isNav && url.pathname !== SCOPE_PATH && url.pathname !== INDEX_PATH) return;
 
-  // このアプリの基本ファイル（HTML・manifest）以外は介入しない
+  // このアプリの基本ファイル（HTML・chars.js・manifest）以外は介入しない
   if (!isNav && !CORE_PATHS.has(url.pathname)) return;
 
   // 保存先キー：ページ遷移は ?code= 等のクエリを含めず index.html に統一
