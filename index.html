@@ -132,7 +132,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.16-g';
+const BUILD='2026.12.17-a';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -164,7 +164,7 @@ const SEED={
   'コルティーナ【EX】']
 };
 const PRESET=SEED;
-const SV=1;
+const SV=2;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -325,7 +325,7 @@ const questIcon=(name,cls)=>{
   }
   /* 「天魔1」「試練1」「庭園1」「第1の間」のような番号クエストはボスキャラのアイコンを出す */
   const norm=clean.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\s　]/g,'');
-  const m=norm.match(/^(?:天魔の孤城|天魔|試練)?第?(\d{1,2})の間$/)||norm.match(/^(?:天魔の孤城|天魔|試練)(\d{1,2})$/);
+  const m=norm.match(/^(?:天魔の孤城|天魔)?(?:試練の間|試練)?第?(\d{1,2})の間$/)||norm.match(/^(?:天魔の孤城|天魔|試練の間|試練)(\d{1,2})$/);
   const g=norm.match(/^(?:空中庭園|庭園)?第?(\d{1,2})の園$/)||norm.match(/^(?:空中庭園|庭園)(\d{1,2})$/);
   const boss=m?QUEST_BOSS.天魔[+m[1]-1]:(g?QUEST_BOSS.庭園[+g[1]-1]:null);
   if(boss){
@@ -361,11 +361,51 @@ function applyHome(){
 }
 applyHome();
 
+/* 「天魔の孤城試練の間第1の間（真アマテラス）」のような試練の間系の名前から、
+   キャラ名の括弧だけを取り除く（他のクエスト名の括弧は消さない）。冪等 */
+function stripShirenParen(s){
+  if(typeof s!=='string'||!s.includes('試練の間'))return s;
+  let t=s.replace(/(試練の間)[\s　]*[（(][^（）()]*[）)](?=[\s　]*第)/,'$1');
+  let prev;
+  do{prev=t;t=t.replace(/[\s　]*[（(][^（）()]*[）)][\s　]*$/,'');}while(t!==prev);
+  return t.trim();
+}
+/* seedファイルの同等判定用キー。「天魔の孤城」接頭辞・空白・全角数字・試練の間の
+   キャラ名括弧などの表記ゆれを吸収し、既にあるファイルと重複追加しないためのもの */
+function seedFileKey(name){
+  let t=stripShirenParen(String(name==null?'':name)).normalize('NFKC')
+    .replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/[\s　]/g,'');
+  t=t.replace(/^(?:天魔の孤城|天魔)(?=試練の間|空中庭園|第)/,'');
+  const m=t.match(/^(?:試練の間)?第?(\d{1,2})の間$/);
+  if(m)return 'shiren'+(+m[1]);
+  const g=t.match(/^(?:空中庭園|庭園)?第?(\d{1,2})の園$/);
+  if(g)return 'garden'+(+g[1]);
+  const m2=t.match(/^(?:天魔の孤城|天魔|試練の間|試練)(\d{1,2})$/);
+  if(m2)return 'shiren'+(+m2[1]);
+  const g2=t.match(/^(?:空中庭園|庭園)(\d{1,2})$/);
+  if(g2)return 'garden'+(+g2[1]);
+  return skey(t);
+}
+/* フォルダ名の別名（本人が「天魔の孤城」と付けていてもseed・候補が効くように） */
+const FOLDER_ALIASES={'星墓':['星墓','破界の星墓','破界星墓'],'天魔':['天魔','天魔の孤城']};
+function presetForFolder(name){
+  const n=clean(name).replace(/[\s　]/g,'');
+  if(FOLDER_ALIASES['星墓'].includes(n))return PRESET['星墓'];
+  if(FOLDER_ALIASES['天魔'].includes(n))return PRESET['天魔'];
+  if(n==='空中庭園'||n==='庭園')return PRESET['天魔'].filter(x=>x.startsWith('空中庭園')||x.startsWith('コルティーナ'));
+  if(n==='試練の間'||n==='天魔の孤城試練の間')return PRESET['天魔'].filter(x=>x.startsWith('試練の間')||x.startsWith('アーキレット'));
+  return PRESET[name]||[];
+}
 function seed(fo){
   Object.keys(SEED).forEach(n=>{
-    let F=fo.find(x=>x.name===n);
+    const aliases=FOLDER_ALIASES[n]||[n];
+    let F=fo.find(x=>aliases.includes(clean(x.name).replace(/[\s　]/g,'')));
+    const existing=new Set();
+    fo.forEach(f=>f.files.forEach(x=>existing.add(seedFileKey(x.name))));
+    const missing=SEED[n].filter(fn=>!existing.has(seedFileKey(fn)));
+    if(!missing.length)return;
     if(!F){F={id:uid(),name:n,files:[]};fo.push(F);}
-    SEED[n].forEach(fn=>{if(!F.files.some(x=>x.name===fn))F.files.push({id:uid(),name:fn,templates:[]});});
+    missing.forEach(fn=>F.files.push({id:uid(),name:fn,templates:[]}));
   });
   return fo;
 }
@@ -373,16 +413,16 @@ const defFolders=()=>seed([]);
 const blank=()=>({version:2,listsVer:LV,appVer:APP_VER,traits:FRUITS.slice(),crests:CRESTS.slice(),guardians:GUARDS.slice(),
   accountNames:['アカウント1','アカウント2','アカウント3','アカウント4'],
   accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),contacts:[],chars:[],seedVer:SV,charPresetVer:0});
-const normItem=it=>({id:it.id||uid(),name:it.name||'',quest:it.quest||'',goals:arr(it.goals).slice(0,4),got:arr(it.got).slice(0,4)});
+const normItem=it=>({id:it.id||uid(),name:it.name||'',quest:stripShirenParen(it.quest||''),goals:arr(it.goals).slice(0,4),got:arr(it.got).slice(0,4)});
 const normBank=b=>({id:b.id||uid(),monster:b.monster||'',fruits:arr(b.fruits).slice(0,4)});
 function normForm(f){
   const sl=Array.isArray(f.slots)?f.slots:[];
-  return {id:f.id||uid(),quest:f.quest||'',guardian:typeof f.guardian==='string'?f.guardian:'',
+  return {id:f.id||uid(),quest:stripShirenParen(f.quest||''),guardian:typeof f.guardian==='string'?f.guardian:'',
     slots:[0,1,2,3].map(i=>{const s=sl[i]||{};return {name:s.name||'',fruits:arr(s.fruits).slice(0,4),crest:arr(s.crest).slice(0,4),accountIndex:Number.isInteger(s.accountIndex)?s.accountIndex:-1,owner:typeof s.owner==='string'?s.owner:''};})};
 }
-function normTmpl(t){const n=normForm(t);n.title=t.title||'';n.quest='';return n;}
-const normFile=x=>({id:x.id||uid(),name:x.name||'',templates:(Array.isArray(x.templates)?x.templates:[]).map(normTmpl)});
-const normFolder=f=>({id:f.id||uid(),name:f.name||'',files:(Array.isArray(f.files)?f.files:[]).map(normFile)});
+function normTmpl(t){const n=normForm(t);n.title=stripShirenParen(t.title||'');n.quest='';return n;}
+const normFile=x=>({id:x.id||uid(),name:stripShirenParen(x.name||''),templates:(Array.isArray(x.templates)?x.templates:[]).map(normTmpl)});
+const normFolder=f=>({id:f.id||uid(),name:stripShirenParen(f.name||''),files:(Array.isArray(f.files)?f.files:[]).map(normFile)});
 const normContact=c=>({email:String(c&&c.email||'').normalize('NFKC').toLowerCase().trim(),name:clean(c&&c.name||'')});
 const normChar=c=>({name:clean(c&&c.name||''),attr:ATTRS.includes(c&&c.attr)?c.attr:'',shot:SHOTS.includes(c&&c.shot)?c.shot:'',type:TYPES.includes(c&&c.type)?c.type:'',race:clean(c&&c.race||'')});
 function normalize(p){
@@ -1422,12 +1462,13 @@ const ACT={
   fiadd(id){
     const F=fdOf(id);if(!F)return;
     const used=F.files.map(x=>x.name);
-    presetOpts=(PRESET[F.name]||[]).filter(x=>!used.includes(x));
+    const usedKeys=new Set(used.map(seedFileKey));
+    presetOpts=presetForFolder(F.name).filter(x=>!usedKeys.has(seedFileKey(x)));
     const fld={k:'name',l:presetOpts.length?'ファイル名（文字を入力すると候補が出ます。一覧にない名前もOK）':'ファイル名（例：滅絶クエスト名）',list:presetOpts.length?'dl-preset':'dl-quest'};
     ask('ファイル追加（'+F.name+'）',[fld],{},v=>{
       if(!v.name)return 'ファイル名を入れてください';
       const name=canon(v.name,presetOpts);
-      if(used.some(x=>skey(x)===skey(name)))return '同じ名前のファイルがあります';
+      if(used.some(x=>skey(x)===skey(name)||seedFileKey(x)===seedFileKey(name)))return '同じ名前のファイルがあります';
       const nf={id:uid(),name:name,templates:[]};
       F.files.push(nf);openF.add(F.id);openFi.add(nf.id);commit();});
   },
