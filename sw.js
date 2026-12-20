@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monst-kin-app-v13';
+const CACHE_NAME = 'monst-kin-app-v14';
 const APP_CACHE_PREFIX = 'monst-kin-app-';
 
 const CORE_ASSETS = [
@@ -50,6 +50,9 @@ self.addEventListener('install', event => {
         throw required.reason;
       }
       // manifest の失敗は無視してインストールを続行する
+      // ホーム画面PWAはアプリを閉じずに中断されることが多く、待機のままだと
+      // 新版がいつまでも有効化されないため、旧版の終了を待たずに切り替える
+      await self.skipWaiting();
     })
   );
 });

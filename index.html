@@ -132,7 +132,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.20-a';
+const BUILD='2026.12.21-a';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -1915,10 +1915,41 @@ window.addEventListener('error',e=>{fatalMsg=e.message;try{render();}catch(_){}}
 
 if('serviceWorker' in navigator){
   const had=!!navigator.serviceWorker.controller;
-  let rl=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!had||rl)return;rl=true;location.reload();});
+  let rl=false,pending=false;
+  // 編集中・保存中・未保存の競合がある間は強制リロードせず、安全になるまで待つ
+  const busy=()=>{
+    try{
+      if(saving||dirty||conflict)return true;
+      if(document.querySelector('dialog[open]'))return true;
+      const ae=document.activeElement;
+      if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='checkbox'&&ae.type!=='range'&&ae.type!=='file')return true;
+    }catch(e){}
+    return false;
+  };
+  const tryReload=()=>{
+    if(rl)return;
+    if(busy()){
+      if(!pending){
+        pending=true;
+        const iv=setInterval(()=>{if(!busy()){clearInterval(iv);pending=false;tryReload();}},3000);
+      }
+      return;
+    }
+    rl=true;location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)tryReload();});
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('sw.js').then(r=>{try{r.update();}catch(e){}}).catch(()=>{});
+    // updateViaCache:'none' で sw.js 自体をHTTPキャッシュから読ませない
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>{
+      const chk=()=>{try{r.update();}catch(e){}};
+      chk();
+      // ホーム画面PWAは開き直しても再読み込みされず中断から復帰することが多いため、
+      // 前面に戻ったタイミングと定期的に新版チェックする
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')chk();});
+      window.addEventListener('focus',chk);
+      window.addEventListener('pageshow',chk);
+      setInterval(chk,30*60*1000);
+    }).catch(()=>{});
   });
 }
 
