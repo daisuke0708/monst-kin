@@ -1,4 +1,4 @@
-const CACHE_NAME = 'monst-kin-app-v12';
+const CACHE_NAME = 'monst-kin-app-v13';
 const APP_CACHE_PREFIX = 'monst-kin-app-';
 
 const CORE_ASSETS = [
