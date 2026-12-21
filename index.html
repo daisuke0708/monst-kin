@@ -188,8 +188,8 @@ const SB_URL='https://ooiztmbhtkqxbxmxewmg.supabase.co';
 const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
-const APP_VER=5;
-const BUILD='2026.12.21-h';
+const APP_VER=6;
+const BUILD='2026.12.21-i';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -484,7 +484,9 @@ const normFolder=f=>({id:f.id||uid(),name:stripShirenParen(f.name||''),files:(Ar
 const normContact=c=>({email:String(c&&c.email||'').normalize('NFKC').toLowerCase().trim(),name:clean(c&&c.name||'')});
 const normChar=c=>({name:clean(c&&c.name||''),attr:ATTRS.includes(c&&c.attr)?c.attr:'',shot:SHOTS.includes(c&&c.shot)?c.shot:'',type:TYPES.includes(c&&c.type)?c.type:'',race:clean(c&&c.race||''),
   friend:clean(c&&c.friend||''),sub:clean(c&&c.sub||''),ss:clean(c&&c.ss||''),sst:clean(c&&c.sst||''),
-  abi:clean(c&&c.abi||''),hp:clean(c&&c.hp||''),atk:clean(c&&c.atk||''),spd:clean(c&&c.spd||''),luck:clean(c&&c.luck||'')});
+  abi:clean(c&&c.abi||''),hp:clean(c&&c.hp||''),atk:clean(c&&c.atk||''),spd:clean(c&&c.spd||''),luck:clean(c&&c.luck||''),
+  fpow:clean(c&&c.fpow||''),spow:clean(c&&c.spow||''),ssdesc:clean(c&&c.ssdesc||''),conn:clean(c&&c.conn||''),
+  rating:clean(c&&c.rating||''),fitq:clean(c&&c.fitq||''),recf:clean(c&&c.recf||'')});
 const normEx=x=>({id:(x&&x.id)||uid(),name:clean(x&&x.name||''),count:Math.max(0,Math.floor(+x&&+x.count)||0),
   total:Math.max(0,Math.floor(+x&&+x.total)||0),luck:Math.min(99,Math.max(0,Math.floor(+x&&+x.luck)||0)),
   rate:Math.min(100,Math.max(0,+x&&+x.rate||0)),
@@ -1067,7 +1069,7 @@ function sendSettings(){
     if(to===String(user.email||'').toLowerCase())return '自分宛には送れません';
     if(v.msg.length>300)return 'ひとことは300字以内にしてください';
     const p={kind:'settings'};
-    if(v.k_chars&&S.chars.length)p.chars=S.chars.map(c=>({name:c.name,attr:c.attr,shot:c.shot,type:c.type,race:c.race,friend:c.friend||'',sub:c.sub||'',ss:c.ss||'',sst:c.sst||'',abi:c.abi||'',hp:c.hp||'',atk:c.atk||'',spd:c.spd||'',luck:c.luck||''}));
+    if(v.k_chars&&S.chars.length)p.chars=S.chars.map(c=>({name:c.name,attr:c.attr,shot:c.shot,type:c.type,race:c.race,friend:c.friend||'',sub:c.sub||'',ss:c.ss||'',sst:c.sst||'',abi:c.abi||'',hp:c.hp||'',atk:c.atk||'',spd:c.spd||'',luck:c.luck||'',fpow:c.fpow||'',spow:c.spow||'',ssdesc:c.ssdesc||'',conn:c.conn||'',rating:c.rating||'',fitq:c.fitq||'',recf:c.recf||''}));
     if(v.k_traits)p.traits=S.traits.slice();
     if(v.k_crests)p.crests=S.crests.slice();
     if(v.k_guards)p.guardians=S.guardians.slice();
@@ -1289,25 +1291,29 @@ function loadSkills(cb){
   if(skillsState===3){cb&&cb();return;}
   skillsState=1;
   const sc=document.createElement('script');
-  sc.src='skills.js?v=20261221h';
+  sc.src='skills.js?v=20261221i';
   sc.onload=()=>{skillsState=window.CHAR_SKILLS?2:3;cb&&cb();};
   sc.onerror=()=>{skillsState=3;cb&&cb();};
   document.head.appendChild(sc);
 }
 function skillOf(name){
-  const c=charOf(name),man=userCharsOf(name).find(x=>x.friend||x.sub||x.ss||x.sst||x.abi||x.hp||x.luck)||{};
+  const c=charOf(name),man=userCharsOf(name).find(x=>x.friend||x.sub||x.ss||x.sst||x.abi||x.hp||x.luck||x.fpow||x.spow||x.ssdesc||x.conn||x.rating||x.fitq||x.recf)||{};
   let pre=null;
   if(c&&c.no&&window.CHAR_SKILLS&&window.CHAR_SKILLS[c.no]){
     const a=window.CHAR_SKILLS[c.no];
-    /* [友情,副友情,SS,SSターン,アビリティ,HP,攻撃,スピード,ラックスキル,レア度,形態,コスト] */
+    /* [友情,副友情,SS,SSターン,アビリティ,HP,攻撃,スピード,ラックスキル,レア度,形態,コスト,
+        友情威力,副友情威力,SS説明・倍率,コネクト条件,評価（出典付き）,適正クエスト,おすすめ実] */
     pre={friend:a[0]||'',sub:a[1]||'',ss:a[2]||'',sst:a[3]||'',ability:a[4]||'',
-      hp:a[5]||'',atk:a[6]||'',spd:a[7]||'',luck:a[8]||'',rarity:a[9]||'',form:a[10]||'',cost:a[11]||''};
+      hp:a[5]||'',atk:a[6]||'',spd:a[7]||'',luck:a[8]||'',rarity:a[9]||'',form:a[10]||'',cost:a[11]||'',
+      fpow:a[12]||'',spow:a[13]||'',ssdesc:a[14]||'',conn:a[15]||'',rating:a[16]||'',fitq:a[17]||'',recf:a[18]||''};
   }
   const pick=k=>man[k]||(pre&&pre[k])||'';
   return {friend:pick('friend'),sub:pick('sub'),ss:pick('ss'),sst:pick('sst'),
     ability:man.abi||(pre&&pre.ability)||'',hp:pick('hp'),atk:pick('atk'),spd:pick('spd'),luck:pick('luck'),
+    fpow:pick('fpow'),spow:pick('spow'),ssdesc:pick('ssdesc'),conn:pick('conn'),
+    rating:pick('rating'),fitq:pick('fitq'),recf:pick('recf'),
     rarity:(pre&&pre.rarity)||'',form:(pre&&pre.form)||'',cost:(pre&&pre.cost)||'',
-    manual:!!(man.friend||man.sub||man.ss||man.sst||man.abi||man.hp||man.luck),preset:!!pre};
+    manual:!!(man.friend||man.sub||man.ss||man.sst||man.abi||man.hp||man.luck||man.fpow||man.spow||man.ssdesc||man.conn||man.rating||man.fitq||man.recf),preset:!!pre};
 }
 function charDetailDlg(name){
   const d=$('#dlg');
@@ -1321,9 +1327,12 @@ function charDetailDlg(name){
     else{
       h+=row('形態・レア度',[sk.form,sk.rarity].filter(Boolean).join('・'))+
         row('ステータス',(sk.hp||sk.atk||sk.spd)?('HP '+sk.hp+' / 攻撃 '+sk.atk+' / スピード '+sk.spd):'')+
-        row('友情コンボ',sk.friend)+row('副友情',sk.sub)+
-        row('SS',sk.ss+(sk.ss&&sk.sst?'（'+sk.sst+'ターン）':''))+row('アビリティ',sk.ability)+
-        row('ラックスキル',sk.luck)+row('コスト',sk.cost?String(sk.cost):'')+((sk.hp&&sk.preset)?'<p class="q">ステータスはタス強化後（進化Lv99／獣神化Lv120）、攻撃はゲージ成功前です。</p>':'');
+        row('友情コンボ',sk.friend+(sk.friend&&sk.fpow?'（威力 '+sk.fpow+'）':''))+row('副友情',sk.sub+(sk.sub&&sk.spow?'（威力 '+sk.spow+'）':''))+
+        row('SS',sk.ss+(sk.ss&&sk.sst?'（'+sk.sst+'ターン）':''))+row('SS説明・倍率',sk.ssdesc)+row('アビリティ',sk.ability)+
+        row('コネクト条件',sk.conn)+
+        row('評価（攻略サイト）',sk.rating)+row('適正クエスト',sk.fitq)+row('おすすめわくわくの実',sk.recf)+
+        row('ラックスキル',sk.luck)+row('コスト',sk.cost?String(sk.cost):'')+((sk.hp&&sk.preset)?'<p class="q">ステータスはタス強化後（進化Lv99／獣神化Lv120）、攻撃はゲージ成功前です。</p>':'')+
+        ((sk.rating||sk.fitq||sk.recf)?'<p class="q">評価・適正クエスト・おすすめ実は攻略サイトの主観情報です（出典は各項目に明記）。</p>':'');
       if(!sk.friend&&!sk.ss&&!sk.ability)h+='<p class="q">友情・SS・アビリティ情報はまだ登録されていません。下の「情報を編集」から登録できます。</p>';
       else if(sk.manual)h+='<p class="q">手動登録の内容を優先して表示しています。</p>';
     }
@@ -1340,12 +1349,15 @@ function charDetailDlg(name){
     d.querySelector('#dedit').onclick=()=>{
       ask('キャラ情報の登録（'+name+'）',[
         {t:'note',l:'プリセット情報より手動登録が優先されます。空欄にするとプリセット表示に戻ります。'},
-        {k:'friend',l:'友情コンボ'},{k:'sub',l:'副友情コンボ'},{k:'ss',l:'SS名'},{k:'sst',l:'SSターン（例 12+12）'},
-        {k:'abi',l:'アビリティ（ゲージ含む）'},{k:'hp',l:'HP'},{k:'atk',l:'攻撃'},{k:'spd',l:'スピード'},{k:'luck',l:'ラックスキル'}],
-        {friend:sk.friend,sub:sk.sub,ss:sk.ss,sst:sk.sst,abi:sk.ability,hp:sk.hp,atk:sk.atk,spd:sk.spd,luck:sk.luck},v=>{
+        {k:'friend',l:'友情コンボ'},{k:'fpow',l:'友情威力'},{k:'sub',l:'副友情コンボ'},{k:'spow',l:'副友情威力'},
+        {k:'ss',l:'SS名'},{k:'sst',l:'SSターン（例 12+12）'},{k:'ssdesc',l:'SS説明・倍率'},
+        {k:'abi',l:'アビリティ（ゲージ含む）'},{k:'conn',l:'コネクト条件'},
+        {k:'rating',l:'評価（出典付き。例 GameWith 9.5点）'},{k:'fitq',l:'適正クエスト'},{k:'recf',l:'おすすめわくわくの実'},
+        {k:'hp',l:'HP'},{k:'atk',l:'攻撃'},{k:'spd',l:'スピード'},{k:'luck',l:'ラックスキル'}],
+        {friend:sk.friend,fpow:sk.fpow,sub:sk.sub,spow:sk.spow,ss:sk.ss,sst:sk.sst,ssdesc:sk.ssdesc,abi:sk.ability,conn:sk.conn,rating:sk.rating,fitq:sk.fitq,recf:sk.recf,hp:sk.hp,atk:sk.atk,spd:sk.spd,luck:sk.luck},v=>{
           let u=userCharsOf(name)[0];
           if(!u){const pc=charOf(name)||{};u={name:name,attr:pc.attr||'',shot:pc.shot||'',type:pc.type||'',race:pc.race||''};S.chars.push(u);}
-          u.friend=v.friend;u.sub=v.sub;u.ss=v.ss;u.sst=v.sst;u.abi=v.abi;u.hp=v.hp;u.atk=v.atk;u.spd=v.spd;u.luck=v.luck;
+          u.friend=v.friend;u.fpow=v.fpow;u.sub=v.sub;u.spow=v.spow;u.ss=v.ss;u.sst=v.sst;u.ssdesc=v.ssdesc;u.abi=v.abi;u.conn=v.conn;u.rating=v.rating;u.fitq=v.fitq;u.recf=v.recf;u.hp=v.hp;u.atk=v.atk;u.spd=v.spd;u.luck=v.luck;
           commit();setTimeout(()=>charDetailDlg(name),50);
         });
     };
@@ -1706,9 +1718,10 @@ const ACT={
         if(p[2]&&!SHOTS.includes(p[2]))return '撃種が正しくありません：'+n;
         if(p[3]&&!TYPES.includes(p[3]))return '戦型が正しくありません：'+n;
         const k=[n,at,p[2],p[3],p[4]].map(x=>skey(x||'')).join('|');if(seen.has(k))continue;seen.add(k);
-        const old=S.chars.find(c=>skey(c.name)===skey(n)&&(c.friend||c.ss||c.abi));
+        const old=S.chars.find(c=>skey(c.name)===skey(n)&&(c.friend||c.ss||c.abi||c.fpow||c.ssdesc||c.conn||c.rating||c.fitq||c.recf));
         L.push({name:n,attr:at,shot:p[2]||'',type:p[3]||'',race:p[4]||'',
-          friend:old?old.friend||'':'',sub:old?old.sub||'':'',ss:old?old.ss||'':'',sst:old?old.sst||'':'',abi:old?old.abi||'':'',hp:old?old.hp||'':'',atk:old?old.atk||'':'',spd:old?old.spd||'':'',luck:old?old.luck||'':''});
+          friend:old?old.friend||'':'',sub:old?old.sub||'':'',ss:old?old.ss||'':'',sst:old?old.sst||'':'',abi:old?old.abi||'':'',hp:old?old.hp||'':'',atk:old?old.atk||'':'',spd:old?old.spd||'':'',luck:old?old.luck||'':'',
+          fpow:old?old.fpow||'':'',spow:old?old.spow||'':'',ssdesc:old?old.ssdesc||'':'',conn:old?old.conn||'':'',rating:old?old.rating||'':'',fitq:old?old.fitq||'':'',recf:old?old.recf||'':''});
       }
       S.chars=L;commit();
     });
@@ -1804,7 +1817,13 @@ const ACT={
   },
 
   exadd(){
-    const PRE=[['刹那',7],['那由他',3],['阿頼耶',7],['無量大数',9],['涅槃寂静',7],['不可思議',0],['アーキレット',1],['コルティーナ',1.5],['アムネディア',4],['インゼムニア',0],['ハクア',1],['ダイナ',1],['グランディオーソ',15],['ウンエントリヒ',15]];
+    /* EXプリセット（2026-12-21確認）。新しいEXが追加されたら週次更新でここに名前と出現率目安を追加する。
+       出現率は公式未公表で攻略サイト等の目安。0は不明（未設定）。 */
+    const PRE=[['刹那',7],['那由他',3],['阿頼耶',7],['無量大数',9],['涅槃寂静',7],['不可思議',1.3],
+      ['アーキレット',1],['コルティーナ',1.5],['アムネディア',4],['インゼムニア',0],['ヒステリシア',0],
+      ['ハクア',1],['ダイナ',1],['ジンロン',10],
+      ['グランディオーソ',15],['ヴァルハラ',15],['パズル',15],['ネッテキシ',15],['リズム',15],
+      ['ウンエントリヒ',15],['マガツヒ',15],['変若水',15],['ミリアーデ',15]];
     ask('EXカウンター追加',[
       {t:'note',l:'EXごとに1つ作ります。想定出現率は攻略サイト等の目安で、公式発表ではありません（0で未設定）。'},
       {k:'pre',l:'EXを選ぶ',t:'sel',opts:['自由入力'].concat(PRE.map(x=>x[0])),strict:true},
