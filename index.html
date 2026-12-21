@@ -149,15 +149,19 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 .ev .per{color:#c8d0dd;font-size:12.5px;margin-top:3px;line-height:1.45}
 .ev .per .left{color:#fc6;font-weight:700;white-space:nowrap}
 .ev .sub2{color:#9aa3b2;font-size:12px;margin-top:2px;line-height:1.45;overflow-wrap:anywhere}
-.evtrack{position:relative;height:9px;margin-top:8px;border-radius:99px;background:#101216;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/7 - 1px),#2c333f calc(100%/7 - 1px),#2c333f calc(100%/7))}
-.evtrack .tdcol{position:absolute;top:0;bottom:0;background:rgba(47,111,237,.22);border-radius:99px}
-.evbar{position:absolute;top:1px;height:7px;border-radius:99px;background:#5f6878;min-width:5px}
+.evtrack{position:relative;height:16px;margin-top:8px;border-radius:6px;background-color:#0d0f13;box-shadow:inset 0 0 0 1px #333b49;overflow:hidden;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.045) 0,rgba(255,255,255,.045) calc(100%/7),transparent calc(100%/7),transparent calc(200%/7)),repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/7 - 1px),#4a5568 calc(100%/7 - 1px),#4a5568 calc(100%/7))}
+.evtrack .tdcol{position:absolute;top:0;bottom:0;background:rgba(47,111,237,.20);border-right:1px solid rgba(111,168,255,.7)}
+.evbar{position:absolute;top:4px;height:8px;border-radius:99px;background:#5f6878;min-width:5px}
+.evtick{position:absolute;top:1px;width:2px;height:14px;background:#fff;border-radius:2px;transform:translateX(-1px);box-shadow:0 0 0 1px rgba(0,0,0,.5);z-index:2}
+.evnow{position:absolute;top:0;width:2px;height:16px;background:#ffd60a;transform:translateX(-1px);box-shadow:0 0 4px rgba(255,214,10,.8);z-index:3}
 .evbar.ガチャ{background:#f5c518}.evbar.コラボ{background:#e5484d}.evbar.クエスト{background:#30a46c}
 .evbar.キャンペーン{background:#3e9be9}.evbar.ミッション{background:#7c5cd6}.evbar.締切{background:#ff7847}.evbar.予定{background:#9aa3b2}
 .evbar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0}
 .evbar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0}
 .evdays{display:grid;grid-template-columns:repeat(7,1fr);margin:8px 0 0;padding:4px 13px;text-align:center;position:sticky;top:55px;z-index:4;background:rgba(16,18,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid #20242e}
-.evdays div{font-size:11px;color:#9aa3b2;padding:2px 0;border-radius:8px}
+.evdays div{font-size:11px;color:#9aa3b2;padding:2px 0;border-left:1px solid #4a5568;background:rgba(255,255,255,.045)}
+.evdays div:nth-child(even){background:transparent}
+.evdays div:first-child{border-left:0}
 .evdays b{display:block;font-size:14px;color:#f2f3f5}
 .evdays .sat b{color:#6db3f2}.evdays .sun b{color:#ff8a80}
 .evdays .today{background:#2f6fed}.evdays .today b,.evdays .today{color:#fff}
@@ -172,7 +176,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.21-f';
+const BUILD='2026.12.21-g';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -1937,8 +1941,12 @@ function evCard(ev,now,win){
     const span=win.end-win.start;
     const left=Math.max(0,(s-win.start)/span*100);
     const right=Math.min(100,(e-win.start)/span*100);
+    const nowLeft=Math.max(0,Math.min(100,(now-win.start)/span*100));
     track='<div class="evtrack"><span class="tdcol" style="left:0;width:'+(100/7)+'%"></span>'+
-      '<span class="evbar '+esc(ev.c||'')+(s<win.start?' cont-l':'')+(e>=win.end?' cont-r':'')+'" style="left:'+left.toFixed(2)+'%;width:'+Math.max(0.7,right-left).toFixed(2)+'%"></span></div>';
+      '<span class="evbar '+esc(ev.c||'')+(s<win.start?' cont-l':'')+(e>=win.end?' cont-r':'')+'" style="left:'+left.toFixed(2)+'%;width:'+Math.max(0.7,right-left).toFixed(2)+'%"></span>'+
+      (s>=win.start?'<span class="evtick" style="left:'+left.toFixed(2)+'%"></span>':'')+
+      (e<win.end?'<span class="evtick" style="left:'+right.toFixed(2)+'%"></span>':'')+
+      '<span class="evnow" style="left:'+nowLeft.toFixed(2)+'%"></span></div>';
   }
   return '<div class="ev"><div class="evrow">'+evIcon(ev)+'<span class="tt">'+
     '<div class="nm"><a href="'+esc(ev.u||'#')+'" target="_blank" rel="noopener">'+esc(ev.t)+'</a></div>'+
