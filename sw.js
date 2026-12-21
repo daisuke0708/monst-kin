@@ -5,7 +5,6 @@ const CORE_ASSETS = [
   './index.html',
   './chars.js',
   './events.js',
-  './skills.js',
   './manifest.webmanifest'
 ];
 const CORE_PATHS = new Set(
