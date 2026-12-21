@@ -122,54 +122,58 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 .card.hl{animation:hlflash 2.4s ease-out}
 .srow{display:flex;align-items:center;gap:2px;width:100%;text-align:left;background:#1b1f27;border:1px solid #262b35;border-radius:12px;padding:9px 11px;margin:0 0 7px;color:#f2f3f5;font-size:14px}
 .srow .where{margin-left:auto;color:#9aa3b2;font-size:11px;white-space:nowrap}
-.evday{margin:14px 0 6px;font-weight:700;font-size:14px}
-.evday .today{background:#2f6fed;color:#fff;border-radius:999px;padding:0 8px;font-size:11px;margin-left:7px;vertical-align:1px}
-.ev{display:flex;gap:9px;background:#171a20;border:1px solid #262b35;border-radius:12px;padding:9px 11px;margin-bottom:6px;align-items:flex-start}
-.ev .bar{flex:none;width:4px;align-self:stretch;border-radius:99px;background:#5f6878}
-.ev .bar.ガチャ{background:#f5c518}.ev .bar.コラボ{background:#e5484d}.ev .bar.クエスト{background:#30a46c}
-.ev .bar.キャンペーン{background:#3e9be9}.ev .bar.ミッション{background:#7c5cd6}.ev .bar.締切{background:#ff7847}.ev .bar.予定{background:#9aa3b2}
-.ev .tm{flex:none;color:#9aa3b2;font-size:12px;white-space:nowrap;padding-top:2px;min-width:74px}
-.ev .tm b{color:#f2f3f5}
+.evsec{margin:18px 0 8px;font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px}
+.evsec .dot{width:10px;height:10px;border-radius:99px;background:#5f6878;flex:none}
+.evsec .cnt{color:#9aa3b2;font-size:12px;font-weight:600}
+.evsec .dot.ガチャ{background:#f5c518}.evsec .dot.コラボ{background:#e5484d}.evsec .dot.クエスト{background:#30a46c}
+.evsec .dot.キャンペーン{background:#3e9be9}.evsec .dot.ミッション{background:#7c5cd6}.evsec .dot.締切{background:#ff7847}.evsec .dot.予定{background:#9aa3b2}
+.ev{display:flex;gap:11px;background:#171a20;border:1px solid #262b35;border-radius:14px;padding:11px 12px;margin-bottom:8px;align-items:flex-start}
+.ev .eicon{flex:none;width:46px;height:46px}
+.ev .eicon .cicon,.ev .eicon .cicon-ph{width:46px;height:46px;border-radius:12px;margin:0;font-size:20px}
+.ev .eicon .cicon-ph.ガチャ{background:linear-gradient(135deg,#f5c518,#c9930a);color:#3a2c00}
+.ev .eicon .cicon-ph.コラボ{background:linear-gradient(135deg,#e5484d,#b4232a)}
+.ev .eicon .cicon-ph.クエスト{background:linear-gradient(135deg,#30a46c,#1d7a4c)}
+.ev .eicon .cicon-ph.キャンペーン{background:linear-gradient(135deg,#3e9be9,#1d62b8)}
+.ev .eicon .cicon-ph.ミッション{background:linear-gradient(135deg,#7c5cd6,#5333a8)}
+.ev .eicon .cicon-ph.締切{background:linear-gradient(135deg,#ff7847,#d64f1e)}
+.ev .eicon .cicon-ph.予定{background:linear-gradient(135deg,#9aa3b2,#5f6878)}
 .ev .tt{flex:1;min-width:0}
-.ev .tt a{color:#f2f3f5;text-decoration:none;font-weight:600}
-.ev .sub2{color:#9aa3b2;font-size:12px;margin-top:1px}
-.ev .left{flex:none;color:#fc6;font-size:12px;white-space:nowrap;padding-top:2px}
+.ev .nm{font-size:15px;line-height:1.35}
+.ev .nm a{color:#f2f3f5;text-decoration:none;font-weight:700;overflow-wrap:anywhere}
+.ev .badge2{display:inline-block;background:#3a2c00;color:#f5c518;border:1px solid #c9930a;border-radius:999px;padding:0 8px;font-size:11px;font-weight:800;margin-right:7px;vertical-align:2px;white-space:nowrap}
+.ev .per{color:#c8d0dd;font-size:12.5px;margin-top:3px;line-height:1.45}
+.ev .per .left{color:#fc6;font-weight:700;white-space:nowrap}
+.ev .sub2{color:#9aa3b2;font-size:12px;margin-top:2px;line-height:1.45;overflow-wrap:anywhere}
+.evtrack{position:relative;height:8px;margin-top:8px;border-radius:99px;background:#101216;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/7 - 1px),#2c333f calc(100%/7 - 1px),#2c333f calc(100%/7))}
+.evtrack .tdcol{position:absolute;top:0;bottom:0;background:rgba(47,111,237,.22);border-radius:99px}
+.evbar{position:absolute;top:1px;height:6px;border-radius:99px;background:#5f6878;min-width:5px}
+.evbar.ガチャ{background:#f5c518}.evbar.コラボ{background:#e5484d}.evbar.クエスト{background:#30a46c}
+.evbar.キャンペーン{background:#3e9be9}.evbar.ミッション{background:#7c5cd6}.evbar.締切{background:#ff7847}.evbar.予定{background:#9aa3b2}
+.evbar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0}
+.evbar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0}
 .evcats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
-.evchip{display:inline-flex;align-items:center;gap:6px;background:#1b1f27;border:1px solid #313846;border-radius:999px;padding:5px 11px;font-size:12px;color:#f2f3f5}
+.evchip{display:inline-flex;align-items:center;gap:6px;background:#1b1f27;border:1px solid #313846;border-radius:999px;padding:6px 12px;font-size:12.5px;color:#9aa3b2}
 .evchip .dot{width:9px;height:9px;border-radius:99px;background:#5f6878}
-.evchip.off{opacity:.38}
+.evchip.on{background:#2f6fed;border-color:#2f6fed;color:#fff;font-weight:800}
 .evchip .dot.ガチャ{background:#f5c518}.evchip .dot.コラボ{background:#e5484d}.evchip .dot.クエスト{background:#30a46c}
 .evchip .dot.キャンペーン{background:#3e9be9}.evchip .dot.ミッション{background:#7c5cd6}.evchip .dot.締切{background:#ff7847}.evchip .dot.予定{background:#9aa3b2}
-.gwhead{display:grid;grid-template-columns:repeat(7,1fr);margin:12px 0 4px;text-align:center}
-.gwhead div{font-size:11px;color:#9aa3b2;padding:4px 0;border-radius:8px}
-.gwhead b{display:block;font-size:14px;color:#f2f3f5}
-.gwhead .sat b{color:#6db3f2}.gwhead .sun b{color:#ff8a80}
-.gwhead .today{background:#2f6fed}.gwhead .today b,.gwhead .today{color:#fff}
-.gwrow{background:#171a20;border:1px solid #262b35;border-radius:12px;padding:8px 10px 10px;margin-bottom:6px}
-.gwrow .nm{display:flex;align-items:baseline;gap:7px;min-width:0}
-.gwrow .nm a{color:#f2f3f5;text-decoration:none;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.gwrow .cat{flex:none;font-size:10px;border:1px solid #313846;border-radius:999px;padding:1px 7px;color:#c8d0dd}
-.gwrow .per{margin-left:auto;flex:none;color:#9aa3b2;font-size:11px;white-space:nowrap}
-.gwrow .per .left{color:#fc6}
-.gwtrack{position:relative;height:16px;margin-top:7px;border-radius:6px;background:#101216;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/7 - 1px),#262b35 calc(100%/7 - 1px),#262b35 calc(100%/7))}
-.gwtrack .tdcol{position:absolute;top:0;bottom:0;background:rgba(47,111,237,.16)}
-.gwbar{position:absolute;top:2px;height:12px;border-radius:99px;background:#5f6878;min-width:5px}
-.gwbar.ガチャ{background:#f5c518}.gwbar.コラボ{background:#e5484d}.gwbar.クエスト{background:#30a46c}
-.gwbar.キャンペーン{background:#3e9be9}.gwbar.ミッション{background:#7c5cd6}.gwbar.締切{background:#ff7847}.gwbar.予定{background:#9aa3b2}
-.gwbar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0}
-.gwbar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0}
+.evdays{display:grid;grid-template-columns:repeat(7,1fr);margin:12px 0 2px;text-align:center}
+.evdays div{font-size:11px;color:#9aa3b2;padding:4px 0;border-radius:8px}
+.evdays b{display:block;font-size:14px;color:#f2f3f5}
+.evdays .sat b{color:#6db3f2}.evdays .sun b{color:#ff8a80}
+.evdays .today{background:#2f6fed}.evdays .today b,.evdays .today{color:#fff}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="chars.js?v=20261220a" defer onload="window.__charsLoaded&&__charsLoaded()"></script>
-<script src="events.js?v=20261221b" defer onload="window.__eventsLoaded&&__eventsLoaded()"></script>
+<script src="events.js?v=20261221d" defer onload="window.__eventsLoaded&&__eventsLoaded()"></script>
 <script>
 const SB_URL='https://ooiztmbhtkqxbxmxewmg.supabase.co';
 const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.21-c';
+const BUILD='2026.12.21-d';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -373,11 +377,12 @@ const questIcon=(name,cls)=>{
 };
 
 const UIK='monst_ui_v1';
-let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false,oInb:false,lastQuest:'',evHide:[]};
+let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false,oInb:false,lastQuest:'',evSel:[]};
 try{Object.assign(ui,JSON.parse(localStorage.getItem(UIK)||'{}'));}catch(e){}
-['fsel','qsel','folSel','evHide'].forEach(k=>{if(!Array.isArray(ui[k]))ui[k]=[];});
+['fsel','qsel','folSel','evSel'].forEach(k=>{if(!Array.isArray(ui[k]))ui[k]=[];});
 if(ui.tsort!=='kana'&&ui.tsort!=='quest')ui.tsort='kana';
 ui.fsel=ui.fsel.slice(0,MAXF);
+delete ui.evHide;
 if(typeof ui.lastQuest!=='string')ui.lastQuest='';
 const saveUi=()=>{try{localStorage.setItem(UIK,JSON.stringify(ui));}catch(e){}};
 
@@ -1281,8 +1286,7 @@ function propagateSlotEdit(src,oldName,oldFruits,newFruits,newCrest,accountIndex
 
 const ACT={
   tab(id){tab=id;selMode=false;selItems.clear();selFruits.clear();render();if(id==='form')shLoad().then(render);},
-  calweek(id){calOff=id==='0'?0:calOff+Number(id);render();},
-  evcat(id){const i=ui.evHide.indexOf(id);if(i>=0)ui.evHide.splice(i,1);else ui.evHide.push(id);saveUi();render();},
+  evcat(id){if(!id)ui.evSel=[];else{const i=ui.evSel.indexOf(id);if(i>=0)ui.evSel.splice(i,1);else ui.evSel.push(id);}saveUi();render();},
   acc(id){acc=+id;selMode=false;selItems.clear();selFruits.clear();render();},
   search(){searchDlg();},
   selmode(){selMode=!selMode;selItems.clear();selFruits.clear();render();},
@@ -1893,14 +1897,15 @@ function ctlForm(){
 function formBody(){
   return inboxHtml()+ctlForm()+'<div class="srch"><input id="fq" type="search" placeholder="🔍 クエスト・キャラ・実・紋章・守護獣・持ち主名で検索（例：かり、カりユガ）" value="'+esc(fq)+'" autocomplete="off"></div><div id="fres">'+formList()+'</div>';
 }
-/* ---- イベントスケジュール（GameWith風: 週間カレンダー＋期間バー＋カテゴリ絞り込み） ---- */
-let calOff=0;
+/* ---- イベントスケジュール（当日から1週間・カテゴリ別欄・選択したカテゴリだけ表示） ---- */
+let calQ='';
 window.__eventsLoaded=()=>{if(tab==='cal'&&typeof render==='function')render();};
 const EVD=s=>new Date(s);
 const evDayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 const evFmt=d=>(d.getMonth()+1)+'/'+d.getDate()+'('+['日','月','火','水','木','金','土'][d.getDay()]+')';
 const evTime=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
-const EV_CATS=['ガチャ','クエスト','コラボ','キャンペーン','ミッション','締切','予定'];
+const EV_CATS=['ガチャ','コラボ','クエスト','キャンペーン','ミッション','締切','予定'];
+const EV_EMOJI={'ガチャ':'✨','コラボ':'🤝','クエスト':'⚔️','キャンペーン':'🎁','ミッション':'📋','締切':'⏰','予定':'📅'};
 function evLeft(e,now){
   const ms=e-now;if(ms<0)return '';
   const h=Math.floor(ms/3600000);
@@ -1908,65 +1913,102 @@ function evLeft(e,now){
   if(h<24)return 'あと'+h+'時間';
   return 'あと'+Math.floor(h/24)+'日'+(h%24?h%24+'時間':'');
 }
-function evRow(ev,kind,when,now){
-  return '<div class="ev"><span class="bar '+esc(ev.c||'')+'"></span>'+
-    '<span class="tm"><b>'+esc(kind)+'</b> '+evTime(when)+'</span>'+
-    '<span class="tt"><a href="'+esc(ev.u||'#')+'" target="_blank" rel="noopener">'+esc(ev.t)+'</a>'+
-    '<div class="sub2">'+esc(ev.c||'')+' ・ '+evFmt(EVD(ev.s))+' '+evTime(EVD(ev.s))+' 〜 '+evFmt(EVD(ev.e))+' '+evTime(EVD(ev.e))+(ev.n?' ・ '+esc(ev.n):'')+'</div></span>'+
-    (kind==='終了'?'<span class="left">'+evLeft(when,now)+'</span>':'')+'</div>';
+/* アイコン: events.js の ic（キャラ名）/ no（図鑑No.）から既存のキャラアイコン仕組みで出す。
+   初回降臨はそのキャラ、ガチャは目玉キャラ等を ic に入れる。プリセット未収録の新キャラは
+   収録された時点で自動で画像になり、それまではカテゴリ色＋絵文字のプレースホルダ */
+function evIcon(ev){
+  if(ev.no)return '<span class="eicon">'+ciconOf({name:ev.ic||ev.t,attr:ev.attr||'',no:ev.no})+'</span>';
+  if(ev.ic){
+    const p=presetOf(ev.ic);
+    if(p.length===1)return '<span class="eicon">'+ciconOf(p[0])+'</span>';
+  }
+  return '<span class="eicon"><span class="cicon-ph '+esc(ev.c||'')+'" aria-hidden="true">'+(EV_EMOJI[ev.c]||'📅')+'</span></span>';
+}
+function evCard(ev,now,win){
+  const s=EVD(ev.s),e=EVD(ev.e),live=s<=now&&e>=now;
+  let track='';
+  if(win){
+    const span=win.end-win.start;
+    const left=Math.max(0,(s-win.start)/span*100);
+    const right=Math.min(100,(e-win.start)/span*100);
+    track='<div class="evtrack"><span class="tdcol" style="left:0;width:'+(100/7)+'%"></span>'+
+      '<span class="evbar '+esc(ev.c||'')+(s<win.start?' cont-l':'')+(e>=win.end?' cont-r':'')+'" style="left:'+left.toFixed(2)+'%;width:'+Math.max(0.7,right-left).toFixed(2)+'%"></span></div>';
+  }
+  return '<div class="ev">'+evIcon(ev)+'<span class="tt">'+
+    '<div class="nm"><a href="'+esc(ev.u||'#')+'" target="_blank" rel="noopener">'+esc(ev.t)+'</a></div>'+
+    '<div class="per">'+evFmt(s)+' '+evTime(s)+' 〜 '+evFmt(e)+' '+evTime(e)+
+    (live?'　<span class="left">終了まで'+evLeft(e,now)+'</span>':'　<span class="left">'+evLeft(s,now)+'開始</span>')+'</div>'+
+    (ev.n?'<div class="sub2">'+esc(ev.n)+'</div>':'')+track+'</span></div>';
+}
+function evForecastCard(f){
+  const d=EVD(f.d+'T12:00');
+  return '<div class="ev">'+evIcon(f)+'<span class="tt">'+
+    '<div class="nm"><span class="badge2">予想</span><a href="'+esc(f.u||'#')+'" target="_blank" rel="noopener">'+esc(f.t)+' 次回開催</a></div>'+
+    '<div class="per">'+d.getFullYear()+'/'+evFmt(d)+'ごろ（予想）</div>'+
+    (f.basis?'<div class="sub2">'+esc(f.basis)+'</div>':'')+'</span></div>';
+}
+const evSelOn=c=>!ui.evSel.length||ui.evSel.includes(c);
+function evSections(list,now,win){
+  let h='';
+  EV_CATS.concat(list.map(ev=>ev.c).filter(c=>c&&!EV_CATS.includes(c))).forEach(c=>{
+    const items=list.filter(ev=>ev.c===c);
+    if(!items.length)return;
+    h+='<div class="evsec"><span class="dot '+esc(c)+'"></span>'+esc(c)+'<span class="cnt">'+items.length+'件</span></div>'+
+      items.map(ev=>evCard(ev,now,win)).join('');
+  });
+  return h;
+}
+function calResults(){
+  const all=(window.EVENTS||[]).slice();
+  const now=new Date();
+  const today0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const winEnd=new Date(today0.getFullYear(),today0.getMonth(),today0.getDate()+7);
+  const q=calQ.trim();
+  if(q){
+    /* 検索時だけ、1週間より先の開催予定と次回開催の予想も出す */
+    const M=matcher(q);
+    const hits=all.filter(ev=>EVD(ev.e)>=now&&evSelOn(ev.c)&&M.test(ev.t+' '+(ev.c||'')+' '+(ev.n||'')+' '+(ev.ic||'')+' '+(ev.kw||'')))
+      .sort((a,b)=>EVD(a.s)-EVD(b.s)||EVD(a.e)-EVD(b.e));
+    const fc=(window.EVENT_FORECASTS||[]).filter(f=>evSelOn(f.c)&&M.test(f.t+' '+(f.c||'')+' '+(f.basis||'')+' '+(f.ic||'')+' '+(f.kw||'')));
+    let h='<div class="evsec">🔍 「'+esc(q)+'」の予定<span class="cnt">'+hits.length+'件</span></div>';
+    h+=hits.length?evSections(hits,now,null):'<p class="q">見つかりませんでした。公式で発表済みの予定と、定期開催の予想だけが対象です。</p>';
+    if(fc.length)h+='<div class="evsec">📅 次回開催の予想<span class="cnt">'+fc.length+'件</span></div>'+fc.map(evForecastCard).join('');
+    return h;
+  }
+  /* 通常表示は当日から1週間（今日を含む7日間）にかかる予定だけ */
+  const list=all.filter(ev=>evSelOn(ev.c)&&EVD(ev.e)>=now&&EVD(ev.e)>=today0&&EVD(ev.s)<winEnd)
+    .sort((a,b)=>{
+      const ka=EVD(a.s)<=now?EVD(a.e):EVD(a.s),kb=EVD(b.s)<=now?EVD(b.e):EVD(b.s);
+      return ka-kb||EVD(a.e)-EVD(b.e);
+    });
+  let h='<div class="evdays">';
+  for(let i=0;i<7;i++){
+    const day=new Date(today0.getFullYear(),today0.getMonth(),today0.getDate()+i);
+    const cls=(i===0?'today':(day.getDay()===6?'sat':(day.getDay()===0?'sun':'')));
+    h+='<div class="'+cls+'">'+['日','月','火','水','木','金','土'][day.getDay()]+'<b>'+day.getDate()+'</b></div>';
+  }
+  h+='</div>';
+  if(!list.length)return h+'<p class="q">当日から1週間の予定はありません（カテゴリの絞り込みも確認してください）。</p>';
+  return h+evSections(list,now,{start:today0,end:winEnd});
 }
 function calBody(){
   const all=(window.EVENTS||[]).slice();
   const now=new Date();
+  const today0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const last=new Date(today0.getFullYear(),today0.getMonth(),today0.getDate()+6);
   const upd=window.EVENTS_UPDATED||'';
   const stale=upd&&(now-new Date(upd+'T00:00'))>10*86400000;
   const cats=EV_CATS.filter(c=>all.some(ev=>ev.c===c));
   all.forEach(ev=>{if(ev.c&&!cats.includes(ev.c))cats.push(ev.c);});
-  const list=all.filter(ev=>!ui.evHide.includes(ev.c));
-  /* 週は月曜始まり（GameWithの週間カレンダーと同じ区切り） */
-  const today0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-  const monday=new Date(today0.getFullYear(),today0.getMonth(),today0.getDate()-((today0.getDay()+6)%7)+calOff*7);
-  const weekEnd=new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+7);
-  const sunday=new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+6);
-  let h='<div class="card"><b>📅 イベントカレンダー</b><span class="q">'+(monday.getMonth()+1)+'/'+monday.getDate()+' 〜 '+(sunday.getMonth()+1)+'/'+sunday.getDate()+'</span>'+
-    '<p class="tip">公式お知らせから転記した予定です（データ更新：'+esc(upd||'不明')+'）。最新情報は<a href="https://www.monster-strike.com/news/event/" target="_blank" rel="noopener" style="color:#9ec1ff">公式サイト</a>で確認してください。</p>'+
+  let h='<div class="card"><b>📅 イベント予定</b><span class="q">今日から1週間（'+evFmt(today0)+'〜'+evFmt(last)+'）</span>'+
+    '<p class="tip">公式お知らせから転記した予定です（データ更新：'+esc(upd||'不明')+'）。1週間より先の開催予定・次回開催の予想は、下の検索で出ます。最新情報は<a href="https://www.monster-strike.com/news/event/" target="_blank" rel="noopener" style="color:#9ec1ff">公式サイト</a>で確認してください。</p>'+
     (stale?'<p class="tip" style="color:#fb8">⚠ データが古くなっています。新しいイベントが載っていない可能性があります。</p>':'')+
-    '<div class="row"><button class="sm ghost" data-a="calweek" data-id="-1">← 前の週</button>'+
-    '<button class="sm ghost" data-a="calweek" data-id="0">今週</button>'+
-    '<button class="sm ghost" data-a="calweek" data-id="1">次の週 →</button></div>'+
-    '<div class="evcats">'+cats.map(c=>'<button class="evchip'+(ui.evHide.includes(c)?' off':'')+'" data-a="evcat" data-id="'+esc(c)+'"><span class="dot '+esc(c)+'"></span>'+esc(c)+'</button>').join('')+'</div></div>';
+    '<div class="evcats"><button class="evchip'+(ui.evSel.length?'':' on')+'" data-a="evcat" data-id="">すべて</button>'+
+    cats.map(c=>'<button class="evchip'+(ui.evSel.includes(c)?' on':'')+'" data-a="evcat" data-id="'+esc(c)+'"><span class="dot '+esc(c)+'"></span>'+esc(c)+'</button>').join('')+'</div>'+
+    '<p class="tip">カテゴリを選ぶと、選んだものだけ表示します（複数選択OK。「すべて」で解除）。</p></div>'+
+    '<div class="srch"><input id="calq" type="search" placeholder="🔍 開催予定・次回開催を検索（例：星墓、禁忌、ガチャ）" value="'+esc(calQ)+'" autocomplete="off"></div>';
   if(!all.length)return h+'<p>予定データがありません。</p>';
-  /* 日付ヘッダー（月〜日、今日を強調、土日色分け） */
-  h+='<div class="gwhead">';
-  for(let i=0;i<7;i++){
-    const day=new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+i);
-    const cls=(evDayKey(day)===evDayKey(now)?'today':(day.getDay()===6?'sat':(day.getDay()===0?'sun':'')));
-    h+='<div class="'+cls+'">'+['日','月','火','水','木','金','土'][day.getDay()]+'<b>'+day.getDate()+'</b></div>';
-  }
-  h+='</div>';
-  /* この週にかかるイベントを期間バーで表示（開始が早い順） */
-  const inWeek=list.filter(ev=>EVD(ev.e)>=monday&&EVD(ev.s)<weekEnd)
-    .sort((a,b)=>EVD(a.s)-EVD(b.s)||EVD(a.e)-EVD(b.e));
-  const todayIdx=Math.floor((today0-monday)/86400000);
-  if(!inWeek.length)h+='<p class="q">この週の予定はありません（カテゴリの絞り込みも確認してください）。</p>';
-  h+=inWeek.map(ev=>{
-    const s=EVD(ev.s),e=EVD(ev.e),span=weekEnd-monday;
-    const left=Math.max(0,(s-monday)/span*100);
-    const right=Math.min(100,(e-monday)/span*100);
-    const contL=s<monday,contR=e>=weekEnd;
-    const live=s<=now&&e>=now;
-    return '<div class="gwrow"><div class="nm"><span class="cat">'+esc(ev.c||'')+'</span>'+
-      '<a href="'+esc(ev.u||'#')+'" target="_blank" rel="noopener">'+esc(ev.t)+'</a>'+
-      '<span class="per">'+evFmt(s)+' '+evTime(s)+' 〜 '+evFmt(e)+' '+evTime(e)+
-      (live?' <span class="left">'+evLeft(e,now)+'</span>':'')+'</span></div>'+
-      (ev.n?'<div class="sub2" style="color:#9aa3b2;font-size:12px;margin-top:2px">'+esc(ev.n)+'</div>':'')+
-      '<div class="gwtrack">'+(todayIdx>=0&&todayIdx<7?'<span class="tdcol" style="left:'+(todayIdx/7*100)+'%;width:'+(100/7)+'%"></span>':'')+
-      '<span class="gwbar '+esc(ev.c||'')+(contL?' cont-l':'')+(contR?' cont-r':'')+'" style="left:'+left.toFixed(2)+'%;width:'+Math.max(0.7,right-left).toFixed(2)+'%"></span></div></div>';
-  }).join('');
-  const live=list.filter(ev=>EVD(ev.e)>=now).sort((a,b)=>EVD(a.e)-EVD(b.e));
-  h+='<div class="sub">開催中・今後の予定（終了が近い順）</div>'+
-    (live.length?live.map(ev=>evRow(ev,EVD(ev.s)>now?'開始':'終了',EVD(ev.s)>now?EVD(ev.s):EVD(ev.e),now)).join(''):'<p>予定はありません。</p>');
-  return h;
+  return h+'<div id="calres">'+calResults()+'</div>';
 }
 function body(){
   if(tab==='cal')return calBody();
@@ -2021,6 +2063,10 @@ document.addEventListener('input',e=>{
   if(e.target&&e.target.id==='fq'){
     fq=e.target.value;
     const r=$('#fres');if(r)r.innerHTML=formList();
+  }
+  if(e.target&&e.target.id==='calq'){
+    calQ=e.target.value;
+    const r=$('#calres');if(r)r.innerHTML=calResults();
   }
 });
 document.addEventListener('keydown',e=>{
