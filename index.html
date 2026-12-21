@@ -122,17 +122,30 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 .card.hl{animation:hlflash 2.4s ease-out}
 .srow{display:flex;align-items:center;gap:2px;width:100%;text-align:left;background:#1b1f27;border:1px solid #262b35;border-radius:12px;padding:9px 11px;margin:0 0 7px;color:#f2f3f5;font-size:14px}
 .srow .where{margin-left:auto;color:#9aa3b2;font-size:11px;white-space:nowrap}
+.evday{margin:14px 0 6px;font-weight:700;font-size:14px}
+.evday .today{background:#2f6fed;color:#fff;border-radius:999px;padding:0 8px;font-size:11px;margin-left:7px;vertical-align:1px}
+.ev{display:flex;gap:9px;background:#171a20;border:1px solid #262b35;border-radius:12px;padding:9px 11px;margin-bottom:6px;align-items:flex-start}
+.ev .bar{flex:none;width:4px;align-self:stretch;border-radius:99px;background:#5f6878}
+.ev .bar.ガチャ{background:#f5c518}.ev .bar.コラボ{background:#e5484d}.ev .bar.クエスト{background:#30a46c}
+.ev .bar.キャンペーン{background:#3e9be9}.ev .bar.ミッション{background:#7c5cd6}.ev .bar.締切{background:#ff7847}.ev .bar.予定{background:#9aa3b2}
+.ev .tm{flex:none;color:#9aa3b2;font-size:12px;white-space:nowrap;padding-top:2px;min-width:74px}
+.ev .tm b{color:#f2f3f5}
+.ev .tt{flex:1;min-width:0}
+.ev .tt a{color:#f2f3f5;text-decoration:none;font-weight:600}
+.ev .sub2{color:#9aa3b2;font-size:12px;margin-top:1px}
+.ev .left{flex:none;color:#fc6;font-size:12px;white-space:nowrap;padding-top:2px}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="chars.js?v=20261220a" defer onload="window.__charsLoaded&&__charsLoaded()"></script>
+<script src="events.js?v=20261221a" defer onload="window.__eventsLoaded&&__eventsLoaded()"></script>
 <script>
 const SB_URL='https://ooiztmbhtkqxbxmxewmg.supabase.co';
 const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.21-a';
+const BUILD='2026.12.21-b';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -1244,6 +1257,7 @@ function propagateSlotEdit(src,oldName,oldFruits,newFruits,newCrest,accountIndex
 
 const ACT={
   tab(id){tab=id;selMode=false;selItems.clear();selFruits.clear();render();if(id==='form')shLoad().then(render);},
+  calweek(id){calOff=id==='0'?0:calOff+Number(id);render();},
   acc(id){acc=+id;selMode=false;selItems.clear();selFruits.clear();render();},
   search(){searchDlg();},
   selmode(){selMode=!selMode;selItems.clear();selFruits.clear();render();},
@@ -1854,7 +1868,60 @@ function ctlForm(){
 function formBody(){
   return inboxHtml()+ctlForm()+'<div class="srch"><input id="fq" type="search" placeholder="🔍 クエスト・キャラ・実・紋章・守護獣・持ち主名で検索（例：かり、カりユガ）" value="'+esc(fq)+'" autocomplete="off"></div><div id="fres">'+formList()+'</div>';
 }
+/* ---- イベントスケジュール（旧アプリ内カレンダーのような1週間表示） ---- */
+let calOff=0;
+window.__eventsLoaded=()=>{if(tab==='cal'&&typeof render==='function')render();};
+const EVD=s=>new Date(s);
+const evDayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const evFmt=d=>(d.getMonth()+1)+'/'+d.getDate()+'('+['日','月','火','水','木','金','土'][d.getDay()]+')';
+const evTime=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+function evLeft(e,now){
+  const ms=e-now;if(ms<0)return '';
+  const h=Math.floor(ms/3600000);
+  if(h<1)return 'あと'+Math.max(1,Math.floor(ms/60000))+'分';
+  if(h<24)return 'あと'+h+'時間';
+  return 'あと'+Math.floor(h/24)+'日'+(h%24?h%24+'時間':'');
+}
+function evRow(ev,kind,when,now){
+  return '<div class="ev"><span class="bar '+esc(ev.c||'')+'"></span>'+
+    '<span class="tm"><b>'+esc(kind)+'</b> '+evTime(when)+'</span>'+
+    '<span class="tt"><a href="'+esc(ev.u||'#')+'" target="_blank" rel="noopener">'+esc(ev.t)+'</a>'+
+    '<div class="sub2">'+esc(ev.c||'')+' ・ '+evFmt(EVD(ev.s))+' '+evTime(EVD(ev.s))+' 〜 '+evFmt(EVD(ev.e))+' '+evTime(EVD(ev.e))+(ev.n?' ・ '+esc(ev.n):'')+'</div></span>'+
+    (kind==='終了'?'<span class="left">'+evLeft(when,now)+'</span>':'')+'</div>';
+}
+function calBody(){
+  const list=(window.EVENTS||[]).slice();
+  const now=new Date();
+  const upd=window.EVENTS_UPDATED||'';
+  const stale=upd&&(now-new Date(upd+'T00:00'))>10*86400000;
+  let h='<div class="card"><b>📅 イベントスケジュール</b><span class="q">データ更新：'+esc(upd||'不明')+'</span>'+
+    '<p class="tip">公式お知らせから転記した予定です。最新情報は<a href="https://www.monster-strike.com/news/event/" target="_blank" rel="noopener" style="color:#9ec1ff">公式サイト</a>で確認してください。</p>'+
+    (stale?'<p class="tip" style="color:#fb8">⚠ データが古くなっています。新しいイベントが載っていない可能性があります。</p>':'')+
+    '<div class="row"><button class="sm ghost" data-a="calweek" data-id="-1">← 前の週</button>'+
+    '<button class="sm ghost" data-a="calweek" data-id="0">今週</button>'+
+    '<button class="sm ghost" data-a="calweek" data-id="1">次の週 →</button></div></div>';
+  if(!list.length)return h+'<p>予定データがありません。</p>';
+  const base=new Date(now.getFullYear(),now.getMonth(),now.getDate()+calOff*7);
+  for(let i=0;i<7;i++){
+    const day=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i);
+    const key=evDayKey(day),isToday=key===evDayKey(now);
+    const items=[];
+    list.forEach(ev=>{
+      const s=EVD(ev.s),e=EVD(ev.e);
+      if(evDayKey(s)===key)items.push({ev:ev,kind:'開始',when:s});
+      if(evDayKey(e)===key)items.push({ev:ev,kind:'終了',when:e});
+    });
+    items.sort((a,b)=>a.when-b.when);
+    h+='<div class="evday">'+evFmt(day)+(isToday?'<span class="today">今日</span>':'')+'</div>'+
+      (items.length?items.map(x=>evRow(x.ev,x.kind,x.when,now)).join(''):'<p class="q" style="margin:0 0 4px">開始・終了の予定なし</p>');
+  }
+  const live=list.filter(ev=>EVD(ev.e)>=now).sort((a,b)=>EVD(a.e)-EVD(b.e));
+  h+='<div class="sub">開催中・今後の予定（終了が近い順）</div>'+
+    (live.length?live.map(ev=>evRow(ev,EVD(ev.s)>now?'開始':'終了',EVD(ev.s)>now?EVD(ev.s):EVD(ev.e),now)).join(''):'<p>予定はありません。</p>');
+  return h;
+}
 function body(){
+  if(tab==='cal')return calBody();
   if(tab==='todo')return todoBody();
   if(tab==='done'){
     const L=S.completed[acc].slice().sort((a,b)=>KC(ykey(a.name),ykey(b.name)));
@@ -1889,7 +1956,7 @@ function render(){
       '<div class="row"><button class="ghost" data-a="login">ログインリンクを送信</button></div>'+
       '<p>'+esc(loginMsg)+'</p></div>';return;}
   if(!S){A.innerHTML='<div class="box">データ読込中…</div>';return;}
-  const T5=[['todo','未完了'],['done','完了'],['bank','バンク'],['form','編成'],['set','設定']],nn=nNewShares();
+  const T5=[['todo','未完了'],['done','完了'],['bank','バンク'],['form','編成'],['cal','予定'],['set','設定']],nn=nNewShares();
   A.innerHTML='<header><span><b>モンスト厳選管理</b><span class="bd">'+BUILD+'</span></span><span><button class="hbtn" data-a="search">🔍 検索</button><span id="st">'+esc(status)+'</span></span></header><main>'+
     (readonly?'<div class="warn">この画面は古い版です（クラウドのデータの方が新しい版で保存されています）。データを上書きして消してしまわないよう、保存を止めています。ページを再読込（キャッシュ削除）してください。</div>':'')+
     (conflict?'<div class="warn">別の端末などで先に更新されています。<button data-a="reload">クラウドの最新を読み込む</button>（この画面の未保存の変更は破棄されます）</div>':'')+
