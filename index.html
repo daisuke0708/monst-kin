@@ -156,8 +156,8 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 .evbar.キャンペーン{background:#3e9be9}.evbar.ミッション{background:#7c5cd6}.evbar.締切{background:#ff7847}.evbar.予定{background:#9aa3b2}
 .evbar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0}
 .evbar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0}
-.evdays{display:grid;grid-template-columns:repeat(7,1fr);margin:8px 13px 0;text-align:center}
-.evdays div{font-size:11px;color:#9aa3b2;padding:3px 0;border-radius:8px}
+.evdays{display:grid;grid-template-columns:repeat(7,1fr);margin:8px 0 0;padding:4px 13px;text-align:center;position:sticky;top:55px;z-index:4;background:rgba(16,18,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid #20242e}
+.evdays div{font-size:11px;color:#9aa3b2;padding:2px 0;border-radius:8px}
 .evdays b{display:block;font-size:14px;color:#f2f3f5}
 .evdays .sat b{color:#6db3f2}.evdays .sun b{color:#ff8a80}
 .evdays .today{background:#2f6fed}.evdays .today b,.evdays .today{color:#fff}
@@ -165,14 +165,14 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="chars.js?v=20261220a" defer onload="window.__charsLoaded&&__charsLoaded()"></script>
-<script src="events.js?v=20261221e" defer onload="window.__eventsLoaded&&__eventsLoaded()"></script>
+<script src="events.js?v=20261221f" defer onload="window.__eventsLoaded&&__eventsLoaded()"></script>
 <script>
 const SB_URL='https://ooiztmbhtkqxbxmxewmg.supabase.co';
 const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.21-e';
+const BUILD='2026.12.21-f';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -1922,7 +1922,7 @@ window.evImgErr=el=>{
   el.replaceWith(s);
 };
 function evIcon(ev){
-  if(ev.img)return '<span class="eicon"><img class="cicon" loading="lazy" alt="'+esc(ev.t)+'" data-cat="'+esc(ev.c||'')+'" data-emoji="'+(EV_EMOJI[ev.c]||'📅')+'" src="'+iconUrl(ev.img)+'" onerror="evImgErr(this)"></span>';
+  if(ev.img)return '<span class="eicon"><img class="cicon" loading="lazy" alt="'+esc(ev.t)+'" data-cat="'+esc(ev.c||'')+'" data-emoji="'+(EV_EMOJI[ev.c]||'📅')+'" src="'+esc(/^https?:\/\//.test(ev.img)?ev.img:iconUrl(ev.img))+'"'+(ev.pos?' style="object-position:'+esc(ev.pos)+'"':'')+' onerror="evImgErr(this)"></span>';
   if(ev.no)return '<span class="eicon">'+ciconOf({name:ev.ic||ev.t,attr:ev.attr||'',no:ev.no})+'</span>';
   if(ev.ic){
     const p=presetOf(ev.ic);
