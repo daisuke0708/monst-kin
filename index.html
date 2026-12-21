@@ -165,6 +165,19 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 .evdays b{display:block;font-size:14px;color:#f2f3f5}
 .evdays .sat b{color:#6db3f2}.evdays .sun b{color:#ff8a80}
 .evdays .today{background:#2f6fed}.evdays .today b,.evdays .today{color:#fff}
+.subtabs{display:flex;gap:4px;background:#171a20;border:1px solid #262b35;border-radius:12px;padding:4px;margin-bottom:10px}
+.subtabs button{flex:1;background:none;color:#9aa3b2;border-radius:9px;padding:8px 0;font-size:13px}
+.subtabs button.sel{background:#2f6fed;color:#fff;font-weight:700}
+.cicon,.cicon-ph{cursor:pointer}
+.dhead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.dhead .cicon,.dhead .cicon-ph{width:64px;height:64px;border-radius:16px;margin:0;font-size:26px}
+.drow{display:flex;gap:10px;padding:8px 0;border-top:1px solid #232833;font-size:14px}
+.drow .dk{flex:none;width:86px;color:#9aa3b2;font-size:12px;padding-top:2px}
+.drow .dv{flex:1;min-width:0;overflow-wrap:anywhere}
+.exnum{font-size:44px;font-weight:800;line-height:1.1}
+.exbtns{display:flex;gap:8px;margin-top:10px}
+.exbtns button{flex:1;padding:14px 0;font-size:16px}
+.exbtns .plus{flex:2;font-size:20px;font-weight:800}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -175,8 +188,8 @@ const SB_URL='https://ooiztmbhtkqxbxmxewmg.supabase.co';
 const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
-const APP_VER=4;
-const BUILD='2026.12.21-g';
+const APP_VER=5;
+const BUILD='2026.12.21-h';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -272,7 +285,7 @@ function applyPresetUpdates(){
     if(p.length===1)['attr','shot','type','race'].forEach(k=>{if(p[0][k])c[k]=p[0][k];});
   });
   const seen=new Set();
-  S.chars=S.chars.filter(c=>{const k=[skey(c.name),c.attr,c.shot,c.type,c.race].join('|');if(seen.has(k))return false;seen.add(k);return true;});
+  S.chars=S.chars.filter(c=>{const k=[skey(c.name),c.attr,c.shot,c.type,c.race,c.friend||'',c.ss||'',c.abi||''].join('|');if(seen.has(k))return false;seen.add(k);return true;});
   S.charPresetVer=v;
   if(loadedExisting&&!readonly&&typeof save==='function')setTimeout(save,0);
   return true;
@@ -325,19 +338,19 @@ function md5hex(s){
   return [a0,b0,c0,d0].map(x=>[0,8,16,24].map(sh=>((x>>>sh)&255).toString(16).padStart(2,'0')).join('')).join('');
 }
 const iconUrl=fn=>{const h=md5hex(fn);return 'https://static.wikia.nocookie.net/monster-strike-enjp/images/'+h[0]+'/'+h.slice(0,2)+'/'+fn;};
-const ciconPh=c=>'<span class="cicon-ph'+(c&&c.attr?' a'+c.attr:'')+'" aria-hidden="true">'+esc((c&&c.name||'?').slice(0,1))+'</span>';
+const ciconPh=c=>'<span class="cicon-ph'+(c&&c.attr?' a'+c.attr:'')+'"'+(c&&c.name?' data-cd="'+esc(c.name)+'" title="タップでキャラ詳細"':'')+'>'+esc((c&&c.name||'?').slice(0,1))+'</span>';
 window.iconErr=el=>{
   if(!el.dataset.alt){el.dataset.alt='1';el.src=iconUrl('Ball'+el.dataset.no+'.png');return;}
   const s=document.createElement('span');
   s.className='cicon-ph'+(el.dataset.attr?' a'+el.dataset.attr:'');
-  s.setAttribute('aria-hidden','true');
+  if(el.dataset.cd)s.dataset.cd=el.dataset.cd;
   s.textContent=(el.alt||'?').slice(0,1);
   el.replaceWith(s);
 };
 const ciconOf=c=>{
   if(!c)return '';
   if(!c.no)return ciconPh(c);
-  return '<img class="cicon'+(c.attr?' a'+c.attr:'')+'" loading="lazy" alt="'+esc(c.name)+'" data-no="'+c.no+'" data-attr="'+esc(c.attr||'')+'" src="'+iconUrl(c.no+'.jpg')+'" onerror="iconErr(this)">';
+  return '<img class="cicon'+(c.attr?' a'+c.attr:'')+'" loading="lazy" alt="'+esc(c.name)+'" title="タップでキャラ詳細" data-cd="'+esc(c.name)+'" data-no="'+c.no+'" data-attr="'+esc(c.attr||'')+'" src="'+iconUrl(c.no+'.jpg')+'" onerror="iconErr(this)">';
 };
 const cicon=n=>{
   if(!n||n==='-')return '';
@@ -457,7 +470,7 @@ function seed(fo){
 const defFolders=()=>seed([]);
 const blank=()=>({version:2,listsVer:LV,appVer:APP_VER,traits:FRUITS.slice(),crests:CRESTS.slice(),guardians:GUARDS.slice(),
   accountNames:['アカウント1','アカウント2','アカウント3','アカウント4'],
-  accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),contacts:[],chars:[],seedVer:SV,charPresetVer:0});
+  accounts:[[],[],[],[]],completed:[[],[],[],[]],banks:[[],[],[],[]],formations:[],folders:defFolders(),contacts:[],chars:[],ex:[],seedVer:SV,charPresetVer:0});
 const normItem=it=>({id:it.id||uid(),name:it.name||'',quest:stripShirenParen(it.quest||''),goals:arr(it.goals).slice(0,4),got:arr(it.got).slice(0,4)});
 const normBank=b=>({id:b.id||uid(),monster:b.monster||'',fruits:arr(b.fruits).slice(0,4)});
 function normForm(f){
@@ -469,7 +482,13 @@ function normTmpl(t){const n=normForm(t);n.title=stripShirenParen(t.title||'');n
 const normFile=x=>({id:x.id||uid(),name:stripShirenParen(x.name||''),templates:(Array.isArray(x.templates)?x.templates:[]).map(normTmpl)});
 const normFolder=f=>({id:f.id||uid(),name:stripShirenParen(f.name||''),files:(Array.isArray(f.files)?f.files:[]).map(normFile)});
 const normContact=c=>({email:String(c&&c.email||'').normalize('NFKC').toLowerCase().trim(),name:clean(c&&c.name||'')});
-const normChar=c=>({name:clean(c&&c.name||''),attr:ATTRS.includes(c&&c.attr)?c.attr:'',shot:SHOTS.includes(c&&c.shot)?c.shot:'',type:TYPES.includes(c&&c.type)?c.type:'',race:clean(c&&c.race||'')});
+const normChar=c=>({name:clean(c&&c.name||''),attr:ATTRS.includes(c&&c.attr)?c.attr:'',shot:SHOTS.includes(c&&c.shot)?c.shot:'',type:TYPES.includes(c&&c.type)?c.type:'',race:clean(c&&c.race||''),
+  friend:clean(c&&c.friend||''),sub:clean(c&&c.sub||''),ss:clean(c&&c.ss||''),sst:clean(c&&c.sst||''),
+  abi:clean(c&&c.abi||''),hp:clean(c&&c.hp||''),atk:clean(c&&c.atk||''),spd:clean(c&&c.spd||''),luck:clean(c&&c.luck||'')});
+const normEx=x=>({id:(x&&x.id)||uid(),name:clean(x&&x.name||''),count:Math.max(0,Math.floor(+x&&+x.count)||0),
+  total:Math.max(0,Math.floor(+x&&+x.total)||0),luck:Math.min(99,Math.max(0,Math.floor(+x&&+x.luck)||0)),
+  rate:Math.min(100,Math.max(0,+x&&+x.rate||0)),
+  hist:(Array.isArray(x&&x.hist)?x.hist:[]).map(h=>({n:Math.max(0,Math.floor(+h&&+h.n)||0),t:+h&&+h.t||0,d:Math.max(0,Math.floor(+h&&+h.d)||0)})).filter(h=>h.n>0).slice(-100)});
 function normalize(p){
   p=p||{};const b=blank();
   const g=(k,i)=>(p[k]&&Array.isArray(p[k][i]))?p[k][i]:[];
@@ -490,10 +509,11 @@ function normalize(p){
     folders:fo,
     contacts:(Array.isArray(p.contacts)?p.contacts:[]).map(normContact).filter(c=>c.email),
     chars:(Array.isArray(p.chars)?p.chars:[]).map(normChar).filter(c=>c.name),
+    ex:(Array.isArray(p.ex)?p.ex:[]).map(normEx).filter(x=>x.name),
     seedVer:SV,charPresetVer:p.charPresetVer||0});
 }
 let sb,S=null,rev=0,user=null,tab='todo',acc=0,status='',conflict=false,saving=false,dirty=false,ready=false,fatalMsg='',loginMsg='',loginEm='';
-let readonly=false,sumAll=false,fq='',presetOpts=[];
+let readonly=false,sumAll=false,fq='',presetOpts=[],genTab='todo';
 let selMode=false;const selItems=new Set(),selFruits=new Set();
 let undoSnap=null,undoTimer=null,hlId=null;
 const openF=new Set(),openFi=new Set();
@@ -1047,7 +1067,7 @@ function sendSettings(){
     if(to===String(user.email||'').toLowerCase())return '自分宛には送れません';
     if(v.msg.length>300)return 'ひとことは300字以内にしてください';
     const p={kind:'settings'};
-    if(v.k_chars&&S.chars.length)p.chars=S.chars.map(c=>({name:c.name,attr:c.attr,shot:c.shot,type:c.type,race:c.race}));
+    if(v.k_chars&&S.chars.length)p.chars=S.chars.map(c=>({name:c.name,attr:c.attr,shot:c.shot,type:c.type,race:c.race,friend:c.friend||'',sub:c.sub||'',ss:c.ss||'',sst:c.sst||'',abi:c.abi||'',hp:c.hp||'',atk:c.atk||'',spd:c.spd||'',luck:c.luck||''}));
     if(v.k_traits)p.traits=S.traits.slice();
     if(v.k_crests)p.crests=S.crests.slice();
     if(v.k_guards)p.guardians=S.guardians.slice();
@@ -1212,7 +1232,7 @@ function searchDlg(){
   const drawDetail=name=>{
     curName=name;locs=charLocations(name);
     const c=charOf(name);
-    let h='<div>'+(c?ciconOf(c):cicon(name))+'<b>'+esc(name)+'</b>'+ctag(name)+gw(name,'評価')+'</div>';
+    let h='<div>'+(c?ciconOf(c):cicon(name))+'<b>'+esc(name)+'</b>'+ctag(name)+gw(name,'評価')+' <button type="button" class="sm ghost" id="sdetail">キャラ詳細</button></div>';
     if(locs.length){
       h+='<div class="lbl">登録されている場所（'+esc(S.accountNames[acc])+'）</div>'+
         locs.map((l,i)=>'<button type="button" class="srow" data-loc="'+i+'"><span><b>'+esc(l.label)+'</b><span class="q">'+esc(l.sub)+'</span></span><span class="where">開く ›</span></button>').join('');
@@ -1223,6 +1243,7 @@ function searchDlg(){
     h+='<div class="row"><button type="button" class="ghost" id="sback">← 検索結果に戻る</button></div>';
     box.innerHTML=h;
     const bk=box.querySelector('#sback');if(bk)bk.onclick=drawResults;
+    const sd=box.querySelector('#sdetail');if(sd)sd.onclick=()=>charDetailDlg(name);
   };
   let deb=null;
   inp.addEventListener('input',()=>{clearTimeout(deb);deb=setTimeout(drawResults,120);});
@@ -1259,6 +1280,101 @@ function searchDlg(){
   setTimeout(()=>inp.focus(),50);
 }
 
+
+/* ---- キャラ詳細（アイコンタップ／長押し、検索から） ---- */
+let skillsState=0; /* 0未読込 1読込中 2完了 3失敗 */
+function loadSkills(cb){
+  if(window.CHAR_SKILLS){skillsState=2;cb&&cb();return;}
+  if(skillsState===1){const iv=setInterval(()=>{if(skillsState!==1){clearInterval(iv);cb&&cb();}},150);return;}
+  if(skillsState===3){cb&&cb();return;}
+  skillsState=1;
+  const sc=document.createElement('script');
+  sc.src='skills.js?v=20261221h';
+  sc.onload=()=>{skillsState=window.CHAR_SKILLS?2:3;cb&&cb();};
+  sc.onerror=()=>{skillsState=3;cb&&cb();};
+  document.head.appendChild(sc);
+}
+function skillOf(name){
+  const c=charOf(name),man=userCharsOf(name).find(x=>x.friend||x.sub||x.ss||x.sst||x.abi||x.hp||x.luck)||{};
+  let pre=null;
+  if(c&&c.no&&window.CHAR_SKILLS&&window.CHAR_SKILLS[c.no]){
+    const a=window.CHAR_SKILLS[c.no];
+    /* [友情,副友情,SS,SSターン,アビリティ,HP,攻撃,スピード,ラックスキル,レア度,形態,コスト] */
+    pre={friend:a[0]||'',sub:a[1]||'',ss:a[2]||'',sst:a[3]||'',ability:a[4]||'',
+      hp:a[5]||'',atk:a[6]||'',spd:a[7]||'',luck:a[8]||'',rarity:a[9]||'',form:a[10]||'',cost:a[11]||''};
+  }
+  const pick=k=>man[k]||(pre&&pre[k])||'';
+  return {friend:pick('friend'),sub:pick('sub'),ss:pick('ss'),sst:pick('sst'),
+    ability:man.abi||(pre&&pre.ability)||'',hp:pick('hp'),atk:pick('atk'),spd:pick('spd'),luck:pick('luck'),
+    rarity:(pre&&pre.rarity)||'',form:(pre&&pre.form)||'',cost:(pre&&pre.cost)||'',
+    manual:!!(man.friend||man.sub||man.ss||man.sst||man.abi||man.hp||man.luck),preset:!!pre};
+}
+function charDetailDlg(name){
+  const d=$('#dlg');
+  const draw=()=>{
+    const c=charOf(name),sk=skillOf(name),locs=charLocations(name);
+    const row=(k,v)=>v?'<div class="drow"><span class="dk">'+k+'</span><span class="dv">'+esc(v)+'</span></div>':'';
+    let h='<div class="dhead">'+(c?ciconOf(c):cicon(name))+'<div><b style="font-size:17px">'+esc(name)+'</b>'+ctag(name)+gw(name,'評価')+
+      (c&&c.no?'<div class="q" style="margin:2px 0 0">図鑑No.'+c.no+'</div>':'')+'</div></div>';
+    if(c)h+=row('属性・撃種',[c.attr,c.shot].filter(Boolean).join('・'))+row('戦型・種族',[c.type,c.race].filter(Boolean).join('・'));
+    if(skillsState===1)h+='<p class="q">キャラ情報を読み込み中…</p>';
+    else{
+      h+=row('形態・レア度',[sk.form,sk.rarity].filter(Boolean).join('・'))+
+        row('ステータス',(sk.hp||sk.atk||sk.spd)?('HP '+sk.hp+' / 攻撃 '+sk.atk+' / スピード '+sk.spd):'')+
+        row('友情コンボ',sk.friend)+row('副友情',sk.sub)+
+        row('SS',sk.ss+(sk.ss&&sk.sst?'（'+sk.sst+'ターン）':''))+row('アビリティ',sk.ability)+
+        row('ラックスキル',sk.luck)+row('コスト',sk.cost?String(sk.cost):'')+((sk.hp&&sk.preset)?'<p class="q">ステータスはタス強化後（進化Lv99／獣神化Lv120）、攻撃はゲージ成功前です。</p>':'');
+      if(!sk.friend&&!sk.ss&&!sk.ability)h+='<p class="q">友情・SS・アビリティ情報はまだ登録されていません。下の「情報を編集」から登録できます。</p>';
+      else if(sk.manual)h+='<p class="q">手動登録の内容を優先して表示しています。</p>';
+    }
+    if(locs.length){
+      h+='<div class="lbl">登録されている場所（'+esc(S.accountNames[acc])+'）</div>'+
+        locs.map((l,i)=>'<button type="button" class="srow" data-loc="'+i+'"><span><b>'+esc(l.label)+'</b><span class="q">'+esc(l.sub)+'</span></span><span class="where">開く ›</span></button>').join('');
+    }else{
+      h+='<p class="q">このアカウントにはまだ登録がありません。</p>'+
+        '<div class="row"><button type="button" data-add="todo">未完了に追加</button><button type="button" class="ghost" data-add="bank">バンクに追加</button></div>';
+    }
+    h+='<div class="row"><button type="button" class="ghost" id="dedit">情報を編集</button><button type="button" class="ghost" id="dcx">閉じる</button></div>';
+    d.innerHTML='<form onsubmit="return false">'+h+'</form>';
+    d.querySelector('#dcx').onclick=()=>d.close();
+    d.querySelector('#dedit').onclick=()=>{
+      ask('キャラ情報の登録（'+name+'）',[
+        {t:'note',l:'プリセット情報より手動登録が優先されます。空欄にするとプリセット表示に戻ります。'},
+        {k:'friend',l:'友情コンボ'},{k:'sub',l:'副友情コンボ'},{k:'ss',l:'SS名'},{k:'sst',l:'SSターン（例 12+12）'},
+        {k:'abi',l:'アビリティ（ゲージ含む）'},{k:'hp',l:'HP'},{k:'atk',l:'攻撃'},{k:'spd',l:'スピード'},{k:'luck',l:'ラックスキル'}],
+        {friend:sk.friend,sub:sk.sub,ss:sk.ss,sst:sk.sst,abi:sk.ability,hp:sk.hp,atk:sk.atk,spd:sk.spd,luck:sk.luck},v=>{
+          let u=userCharsOf(name)[0];
+          if(!u){const pc=charOf(name)||{};u={name:name,attr:pc.attr||'',shot:pc.shot||'',type:pc.type||'',race:pc.race||''};S.chars.push(u);}
+          u.friend=v.friend;u.sub=v.sub;u.ss=v.ss;u.sst=v.sst;u.abi=v.abi;u.hp=v.hp;u.atk=v.atk;u.spd=v.spd;u.luck=v.luck;
+          commit();setTimeout(()=>charDetailDlg(name),50);
+        });
+    };
+    d.querySelectorAll('[data-loc]').forEach(b=>b.onclick=()=>{const loc=locs[+b.dataset.loc];d.close();gotoLoc(loc);});
+    d.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{
+      d.close();
+      if(b.dataset.add==='todo'){
+        tab='todo';render();
+        ask('追加',itemFields(),{name:name,goals:[],quest:ui.lastQuest||'',ci:charOf(name)},v=>{
+          const CL=SRC(),nm=canon(v.name,CL['dl-char']),quest=canon(v.quest,CL['dl-quest']);
+          if(!nm)return 'キャラ名を入れてください';
+          if(hasTodo(acc,nm,quest,v.goals)&&!confirm('同じキャラ・クエスト・実の組み合わせが、すでに登録されています。それでも追加しますか？'))return '追加を取り消しました';
+          S.accounts[acc].push({id:uid(),name:nm,quest:quest,goals:v.goals});
+          ui.lastQuest=quest;saveUi();saveChar(nm,v.ci);commit();});
+      }else{
+        tab='bank';render();
+        ask('バンク追加',bankFields(),{monster:name,fruits:[],ci:charOf(name)},v=>{
+          const er=bankOk(v);if(er)return er;
+          const m=canon(v.monster,SRC()['dl-char']);
+          if(hasBank(acc,m,v.fruits)&&!confirm('同じキャラ・同じ実のバンクが、すでに登録されています。それでも追加しますか？'))return '追加を取り消しました';
+          S.banks[acc].push({id:uid(),monster:m,fruits:v.fruits});saveChar(m,v.ci);commit();});
+      }
+    });
+  };
+  draw();
+  if(!d.open)d.showModal();
+  loadSkills(()=>{if(d.open)draw();});
+}
+
 /* ---- 編成スロットの直接編集と反映 ---- */
 /* スロットの実・紋章の変更を、対応する厳選項目・バンク・他の編成スロットへ反映する。
    対応付け: 同じキャラ名で、クエストが一致するか実の組み合わせが変更前と一致するもの。
@@ -1288,7 +1404,7 @@ function propagateSlotEdit(src,oldName,oldFruits,newFruits,newCrest,accountIndex
 }
 
 const ACT={
-  tab(id){tab=id;selMode=false;selItems.clear();selFruits.clear();render();if(id==='form')shLoad().then(render);},
+  tab(id){if(id==='gen')id=genTab;if(['todo','done','bank'].includes(id))genTab=id;tab=id;selMode=false;selItems.clear();selFruits.clear();render();if(id==='form')shLoad().then(render);},
   acc(id){acc=+id;selMode=false;selItems.clear();selFruits.clear();render();},
   search(){searchDlg();},
   selmode(){selMode=!selMode;selItems.clear();selFruits.clear();render();},
@@ -1389,6 +1505,7 @@ const ACT={
       const m=canon(v.monster,SRC()['dl-char']);
       if(hasBank(acc,m,v.fruits)&&!confirm('同じキャラ・同じ実のバンクが、すでに登録されています。それでも追加しますか？'))return '追加を取り消しました';
       S.banks[acc].push({id:uid(),monster:m,fruits:v.fruits});saveChar(m,v.ci);commit();});
+    else if(tab==='ex')ACT.exadd();
     else if(tab==='form'){
       ask('フォルダ追加',[{k:'name',l:'フォルダ名（例：滅絶）'}],{},v=>{
         if(!v.name)return 'フォルダ名を入れてください';
@@ -1589,7 +1706,9 @@ const ACT={
         if(p[2]&&!SHOTS.includes(p[2]))return '撃種が正しくありません：'+n;
         if(p[3]&&!TYPES.includes(p[3]))return '戦型が正しくありません：'+n;
         const k=[n,at,p[2],p[3],p[4]].map(x=>skey(x||'')).join('|');if(seen.has(k))continue;seen.add(k);
-        L.push({name:n,attr:at,shot:p[2]||'',type:p[3]||'',race:p[4]||''});
+        const old=S.chars.find(c=>skey(c.name)===skey(n)&&(c.friend||c.ss||c.abi));
+        L.push({name:n,attr:at,shot:p[2]||'',type:p[3]||'',race:p[4]||'',
+          friend:old?old.friend||'':'',sub:old?old.sub||'':'',ss:old?old.ss||'':'',sst:old?old.sst||'':'',abi:old?old.abi||'':'',hp:old?old.hp||'':'',atk:old?old.atk||'':'',spd:old?old.spd||'':'',luck:old?old.luck||'':''});
       }
       S.chars=L;commit();
     });
@@ -1682,6 +1801,68 @@ const ACT={
       if(!confirm('現在のデータを、選んだ時点のもので上書きします。よろしいですか？'))return 'キャンセルしました';
       try{S=normalize(JSON.parse(L[i].j));commit();}catch(e){return '復元できません: '+e.message;}
     });
+  },
+
+  exadd(){
+    const PRE=[['刹那',7],['那由他',3],['阿頼耶',7],['無量大数',9],['涅槃寂静',7],['不可思議',0],['アーキレット',1],['コルティーナ',1.5],['アムネディア',4],['インゼムニア',0],['ハクア',1],['ダイナ',1],['グランディオーソ',15],['ウンエントリヒ',15]];
+    ask('EXカウンター追加',[
+      {t:'note',l:'EXごとに1つ作ります。想定出現率は攻略サイト等の目安で、公式発表ではありません（0で未設定）。'},
+      {k:'pre',l:'EXを選ぶ',t:'sel',opts:['自由入力'].concat(PRE.map(x=>x[0])),strict:true},
+      {k:'name',l:'名前（自由入力のとき。例：アムネディア）'},
+      {k:'rate',l:'想定出現率（%。自由入力のとき。空欄可）'},
+      {k:'luck',l:'現在のラック（0〜99）'}],
+      {pre:'自由入力',luck:'0'},v=>{
+        const pre=PRE.find(x=>x[0]===v.pre);
+        const name=clean(v.name)||(pre?pre[0]:'');
+        if(!name)return '名前を入れてください';
+        if(S.ex.some(x=>skey(x.name)===skey(name)))return '同じ名前のカウンターがあります';
+        const rate=v.rate!==''?+v.rate:(pre?pre[1]:0);
+        if(!(rate>=0&&rate<=100))return '出現率は0〜100で入れてください';
+        const luck=Math.floor(+v.luck);
+        if(!(luck>=0&&luck<=99))return 'ラックは0〜99で入れてください';
+        S.ex.push({id:uid(),name:name,count:0,total:0,luck:luck,rate:rate,hist:[]});
+        commit();
+      });
+  },
+  explus(id){const x=S.ex.find(y=>y.id===id);if(!x)return;x.count++;x.total++;commit();},
+  exminus(id){const x=S.ex.find(y=>y.id===id);if(!x||!x.count)return;x.count--;if(x.total>0)x.total--;commit();},
+  exhit(id){
+    const x=S.ex.find(y=>y.id===id);if(!x)return;
+    ask('「'+x.name+'」遭遇！',[
+      {t:'note',l:'この周回分を含めて '+(x.count+1)+' 周で遭遇として記録し、ハマりを0に戻します。キャンセルすると記録されません。'},
+      {k:'d',l:'ドロップ数（ラックに加算）',t:'sel',opts:['0','1','2','3','4','5'],strict:true}],
+      {d:'1'},v=>{
+        x.count++;x.total++;
+        const d=+v.d||0;
+        x.hist.push({n:x.count,t:Date.now(),d:d});
+        x.luck=Math.min(99,x.luck+d);x.count=0;
+        commit();
+      });
+  },
+  exedit(id){
+    const x=S.ex.find(y=>y.id===id);if(!x)return;
+    ask('EXカウンター編集',[
+      {k:'name',l:'名前'},{k:'count',l:'現在のハマり（周）'},{k:'total',l:'総周回数'},
+      {k:'luck',l:'現在のラック（0〜99）'},{k:'rate',l:'想定出現率（%。0で未設定）'}],
+      {name:x.name,count:String(x.count),total:String(x.total),luck:String(x.luck),rate:String(x.rate||0)},v=>{
+        if(!clean(v.name))return '名前を入れてください';
+        const nums=['count','total','luck','rate'].map(k=>+v[k]);
+        if(nums.some(n=>!(n>=0)))return '数字は0以上で入れてください';
+        if(nums[2]>99)return 'ラックは0〜99で入れてください';
+        if(nums[3]>100)return '出現率は0〜100で入れてください';
+        x.name=clean(v.name);x.count=Math.floor(nums[0]);x.total=Math.floor(nums[1]);x.luck=Math.floor(nums[2]);x.rate=nums[3];
+        commit();
+      });
+  },
+  exreset(id){
+    const x=S.ex.find(y=>y.id===id);if(!x)return;
+    if(!confirm('「'+x.name+'」のハマり・総周回・履歴を消しますか？（ラックと想定出現率は残ります）'))return;
+    x.count=0;x.total=0;x.hist=[];commit();
+  },
+  exdel(id){
+    const i=S.ex.findIndex(y=>y.id===id);if(i<0)return;
+    if(!confirm('「'+S.ex[i].name+'」のカウンターを削除しますか？'))return;
+    S.ex.splice(i,1);commit();
   },
   async logout(){await sb.auth.signOut();S=null;rev=0;SH.in=[];SH.out=[];SH.ok=null;render();}
 };
@@ -2018,16 +2199,53 @@ function calBody(){
   if(!all.length)return h+'<p>予定データがありません。</p>';
   return h+'<div id="calres">'+calResults()+'</div>';
 }
+
+const subTabBar=()=>'<div class="subtabs">'+[['todo','未完了'],['done','完了'],['bank','バンク']].map(t=>
+  '<button class="'+(tab===t[0]?'sel':'')+'" data-a="tab" data-id="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
+function exBody(){
+  let h='<p class="tip" style="margin:0 0 10px">EXはクリア時の抽選で出ます。<b>勝った周回だけ</b>数えてください。公式の天井（確定出現）はありません。</p>';
+  if(!S.ex.length)return h+'<p>カウンターはまだありません。右下の＋で追加できます（例：アムネディア、アーキレット）。</p>';
+  return h+S.ex.map(x=>{
+    const enc=x.hist.length;
+    const actual=x.total?enc/x.total*100:null;
+    const avg=enc?x.hist.reduce((a,y)=>a+y.n,0)/enc:null;
+    const mn=enc?Math.min(...x.hist.map(y=>y.n)):null,mx=enc?Math.max(...x.hist.map(y=>y.n)):null;
+    const exp=x.rate?100/x.rate:null;
+    const avgDrop=enc?x.hist.reduce((a,y)=>a+(y.d||0),0)/enc:0;
+    const remLuck=99-x.luck;
+    const remEnc=remLuck>0?Math.ceil(remLuck/Math.max(avgDrop,1)):0;
+    const remRuns=remLuck>0&&x.rate?Math.round(remEnc/(x.rate/100)):null;
+    const stat=(k,v)=>'<span class="chip">'+k+' <b style="color:#f2f3f5;cursor:default;margin:0">'+v+'</b></span>';
+    let c='<div class="card"><b style="font-size:16px">'+esc(x.name)+'</b>'+
+      '<div style="display:flex;align-items:baseline;gap:10px;margin-top:4px"><span class="exnum">'+x.count+'</span><span class="q" style="margin:0">周ハマり中'+(exp?'（期待値 '+Math.round(exp)+'周の '+(x.count/exp).toFixed(1)+'倍）':'')+'</span></div>'+
+      '<div class="exbtns"><button class="ghost" data-a="exminus" data-id="'+x.id+'">−1</button>'+
+      '<button class="plus" data-a="explus" data-id="'+x.id+'">周回 +1</button>'+
+      '<button data-a="exhit" data-id="'+x.id+'" style="background:#1f7a4c">遭遇！</button></div>'+
+      '<div style="margin-top:8px">'+stat('総周回',x.total)+stat('遭遇',enc+'回')+
+      (actual!=null?stat('遭遇率',actual.toFixed(2)+'%'):'')+
+      (avg!=null?stat('平均ハマり',avg.toFixed(1)+'周')+stat('最小/最大',mn+'/'+mx+'周'):'')+
+      (x.rate?stat('想定出現率',x.rate+'%'):'')+'</div>'+
+      '<div class="prog"><div class="bar"><i style="width:'+x.luck+'%"></i></div><div class="cap"><span>ラック '+x.luck+' / 99</span><span>'+
+      (remLuck<=0?'運極達成🎉':(remRuns!=null?'運極まで あと約'+remEnc+'遭遇・約'+remRuns.toLocaleString()+'周':'あとラック'+remLuck))+'</span></div></div>';
+    if(enc){
+      c+='<div class="lbl">遭遇履歴（新しい順）</div><div>'+
+        x.hist.slice(-10).reverse().map(y=>'<span class="chip">'+y.n+'周'+(y.d?'・'+y.d+'体':'')+(y.t?' <small class="mini" style="color:#9aa3b2">'+dtxt(y.t)+'</small>':'')+'</span>').join('')+'</div>';
+    }
+    c+=btns([['exedit','編集'],['exreset','リセット'],['exdel','削除','red']],x.id)+'</div>';
+    return c;
+  }).join('');
+}
 function body(){
   if(tab==='cal')return calBody();
-  if(tab==='todo')return todoBody();
+  if(tab==='ex')return exBody();
+  if(tab==='todo')return subTabBar()+todoBody();
   if(tab==='done'){
     const L=S.completed[acc].slice().sort((a,b)=>KC(ykey(a.name),ykey(b.name)));
-    return accBar()+(L.length?L.map(it=>itemCard(it,[['undo','未完了に戻す'],['edit','編集'],['del','削除','red']],false)).join(''):'<p>完了はありません。</p>');
+    return subTabBar()+accBar()+(L.length?L.map(it=>itemCard(it,[['undo','未完了に戻す'],['edit','編集'],['del','削除','red']],false)).join(''):'<p>完了はありません。</p>');
   }
   if(tab==='bank'){
     const L=S.banks[acc];
-    return accBar()+(L.length?L.map(b=>'<div class="card'+(hlId===b.id?' hl':'')+'" data-hl="'+b.id+'">'+cicon(b.monster)+'<b>'+(b.monster?esc(b.monster):'<span class="q" style="margin:0">（キャラ指定なし）</span>')+'</b>'+ctag(b.monster)+gw(b.monster,'評価')+'<div>'+fch(b.fruits)+'</div>'+btns([['edit','編集'],['del','削除','red']],b.id)+'</div>').join(''):'<p>バンクは空です。</p>');
+    return subTabBar()+accBar()+(L.length?L.map(b=>'<div class="card'+(hlId===b.id?' hl':'')+'" data-hl="'+b.id+'">'+cicon(b.monster)+'<b>'+(b.monster?esc(b.monster):'<span class="q" style="margin:0">（キャラ指定なし）</span>')+'</b>'+ctag(b.monster)+gw(b.monster,'評価')+'<div>'+fch(b.fruits)+'</div>'+btns([['edit','編集'],['del','削除','red']],b.id)+'</div>').join(''):'<p>バンクは空です。</p>');
   }
   if(tab==='form')return formBody();
   return '<div class="card"><div class="row"><button data-a="names">アカウント名（4つまとめて）</button></div>'+
@@ -2054,16 +2272,30 @@ function render(){
       '<div class="row"><button class="ghost" data-a="login">ログインリンクを送信</button></div>'+
       '<p>'+esc(loginMsg)+'</p></div>';return;}
   if(!S){A.innerHTML='<div class="box">データ読込中…</div>';return;}
-  const T5=[['todo','未完了'],['done','完了'],['bank','バンク'],['form','編成'],['cal','予定'],['set','設定']],nn=nNewShares();
+  if(['todo','done','bank'].includes(tab))genTab=tab;
+  const T5=[['gen','厳選'],['form','編成'],['cal','予定'],['ex','EX'],['set','設定']],nn=nNewShares();
+  const navOn=t=>t==='gen'?['todo','done','bank'].includes(tab):t===tab;
   A.innerHTML='<header><span><b>モンスト厳選管理</b><span class="bd">'+BUILD+'</span></span><span><button class="hbtn" data-a="search">🔍 検索</button><span id="st">'+esc(status)+'</span></span></header><main>'+
     (readonly?'<div class="warn">この画面は古い版です（クラウドのデータの方が新しい版で保存されています）。データを上書きして消してしまわないよう、保存を止めています。ページを再読込（キャッシュ削除）してください。</div>':'')+
     (conflict?'<div class="warn">別の端末などで先に更新されています。<button data-a="reload">クラウドの最新を読み込む</button>（この画面の未保存の変更は破棄されます）</div>':'')+
     body()+'</main>'+
-    (['todo','bank','form'].includes(tab)&&!selMode?'<button class="fab" data-a="add">＋</button>':'')+
-    '<nav>'+T5.map(t=>'<button class="'+(t[0]===tab?'on':'')+'" data-a="tab" data-id="'+t[0]+'">'+t[1]+(t[0]==='form'&&nn?'<span class="badge">'+nn+'</span>':'')+'</button>').join('')+'</nav>';
+    (['todo','bank','form','ex'].includes(tab)&&!selMode?'<button class="fab" data-a="add">＋</button>':'')+
+    '<nav>'+T5.map(t=>'<button class="'+(navOn(t[0])?'on':'')+'" data-a="tab" data-id="'+t[0]+'">'+t[1]+(t[0]==='form'&&nn?'<span class="badge">'+nn+'</span>':'')+'</button>').join('')+'</nav>';
 }
+let lpTimer=null,lpFired=false;
+document.addEventListener('pointerdown',e=>{
+  const cd=e.target.closest&&e.target.closest('[data-cd]');
+  if(!cd||selMode||!S)return;
+  lpFired=false;
+  clearTimeout(lpTimer);
+  lpTimer=setTimeout(()=>{lpFired=true;charDetailDlg(cd.dataset.cd);},550);
+});
+['pointerup','pointercancel','pointermove'].forEach(ev=>document.addEventListener(ev,()=>clearTimeout(lpTimer),{passive:true}));
 document.addEventListener('click',e=>{
   if(e.target.closest('a'))return;
+  if(lpFired){lpFired=false;return;}
+  const cd=e.target.closest('[data-cd]');
+  if(cd&&S&&!selMode){charDetailDlg(cd.dataset.cd);return;}
   const b=e.target.closest('#app [data-a]');if(!b)return;
   const f=ACT[b.dataset.a];if(f)f(b.dataset.id,b);
 });

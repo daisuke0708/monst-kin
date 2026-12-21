@@ -1,10 +1,11 @@
-const CACHE_NAME = 'monst-kin-app-v20';
+const CACHE_NAME = 'monst-kin-app-v21';
 const APP_CACHE_PREFIX = 'monst-kin-app-';
 
 const CORE_ASSETS = [
   './index.html',
   './chars.js',
   './events.js',
+  './skills.js',
   './manifest.webmanifest'
 ];
 const CORE_PATHS = new Set(
