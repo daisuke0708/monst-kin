@@ -134,18 +134,42 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 .ev .tt a{color:#f2f3f5;text-decoration:none;font-weight:600}
 .ev .sub2{color:#9aa3b2;font-size:12px;margin-top:1px}
 .ev .left{flex:none;color:#fc6;font-size:12px;white-space:nowrap;padding-top:2px}
+.evcats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+.evchip{display:inline-flex;align-items:center;gap:6px;background:#1b1f27;border:1px solid #313846;border-radius:999px;padding:5px 11px;font-size:12px;color:#f2f3f5}
+.evchip .dot{width:9px;height:9px;border-radius:99px;background:#5f6878}
+.evchip.off{opacity:.38}
+.evchip .dot.ガチャ{background:#f5c518}.evchip .dot.コラボ{background:#e5484d}.evchip .dot.クエスト{background:#30a46c}
+.evchip .dot.キャンペーン{background:#3e9be9}.evchip .dot.ミッション{background:#7c5cd6}.evchip .dot.締切{background:#ff7847}.evchip .dot.予定{background:#9aa3b2}
+.gwhead{display:grid;grid-template-columns:repeat(7,1fr);margin:12px 0 4px;text-align:center}
+.gwhead div{font-size:11px;color:#9aa3b2;padding:4px 0;border-radius:8px}
+.gwhead b{display:block;font-size:14px;color:#f2f3f5}
+.gwhead .sat b{color:#6db3f2}.gwhead .sun b{color:#ff8a80}
+.gwhead .today{background:#2f6fed}.gwhead .today b,.gwhead .today{color:#fff}
+.gwrow{background:#171a20;border:1px solid #262b35;border-radius:12px;padding:8px 10px 10px;margin-bottom:6px}
+.gwrow .nm{display:flex;align-items:baseline;gap:7px;min-width:0}
+.gwrow .nm a{color:#f2f3f5;text-decoration:none;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gwrow .cat{flex:none;font-size:10px;border:1px solid #313846;border-radius:999px;padding:1px 7px;color:#c8d0dd}
+.gwrow .per{margin-left:auto;flex:none;color:#9aa3b2;font-size:11px;white-space:nowrap}
+.gwrow .per .left{color:#fc6}
+.gwtrack{position:relative;height:16px;margin-top:7px;border-radius:6px;background:#101216;background-image:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/7 - 1px),#262b35 calc(100%/7 - 1px),#262b35 calc(100%/7))}
+.gwtrack .tdcol{position:absolute;top:0;bottom:0;background:rgba(47,111,237,.16)}
+.gwbar{position:absolute;top:2px;height:12px;border-radius:99px;background:#5f6878;min-width:5px}
+.gwbar.ガチャ{background:#f5c518}.gwbar.コラボ{background:#e5484d}.gwbar.クエスト{background:#30a46c}
+.gwbar.キャンペーン{background:#3e9be9}.gwbar.ミッション{background:#7c5cd6}.gwbar.締切{background:#ff7847}.gwbar.予定{background:#9aa3b2}
+.gwbar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0}
+.gwbar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0}
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="chars.js?v=20261220a" defer onload="window.__charsLoaded&&__charsLoaded()"></script>
-<script src="events.js?v=20261221a" defer onload="window.__eventsLoaded&&__eventsLoaded()"></script>
+<script src="events.js?v=20261221b" defer onload="window.__eventsLoaded&&__eventsLoaded()"></script>
 <script>
 const SB_URL='https://ooiztmbhtkqxbxmxewmg.supabase.co';
 const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=4;
-const BUILD='2026.12.21-b';
+const BUILD='2026.12.21-c';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -349,9 +373,9 @@ const questIcon=(name,cls)=>{
 };
 
 const UIK='monst_ui_v1';
-let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false,oInb:false,lastQuest:''};
+let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false,oInb:false,lastQuest:'',evHide:[]};
 try{Object.assign(ui,JSON.parse(localStorage.getItem(UIK)||'{}'));}catch(e){}
-['fsel','qsel','folSel'].forEach(k=>{if(!Array.isArray(ui[k]))ui[k]=[];});
+['fsel','qsel','folSel','evHide'].forEach(k=>{if(!Array.isArray(ui[k]))ui[k]=[];});
 if(ui.tsort!=='kana'&&ui.tsort!=='quest')ui.tsort='kana';
 ui.fsel=ui.fsel.slice(0,MAXF);
 if(typeof ui.lastQuest!=='string')ui.lastQuest='';
@@ -1258,6 +1282,7 @@ function propagateSlotEdit(src,oldName,oldFruits,newFruits,newCrest,accountIndex
 const ACT={
   tab(id){tab=id;selMode=false;selItems.clear();selFruits.clear();render();if(id==='form')shLoad().then(render);},
   calweek(id){calOff=id==='0'?0:calOff+Number(id);render();},
+  evcat(id){const i=ui.evHide.indexOf(id);if(i>=0)ui.evHide.splice(i,1);else ui.evHide.push(id);saveUi();render();},
   acc(id){acc=+id;selMode=false;selItems.clear();selFruits.clear();render();},
   search(){searchDlg();},
   selmode(){selMode=!selMode;selItems.clear();selFruits.clear();render();},
@@ -1868,13 +1893,14 @@ function ctlForm(){
 function formBody(){
   return inboxHtml()+ctlForm()+'<div class="srch"><input id="fq" type="search" placeholder="🔍 クエスト・キャラ・実・紋章・守護獣・持ち主名で検索（例：かり、カりユガ）" value="'+esc(fq)+'" autocomplete="off"></div><div id="fres">'+formList()+'</div>';
 }
-/* ---- イベントスケジュール（旧アプリ内カレンダーのような1週間表示） ---- */
+/* ---- イベントスケジュール（GameWith風: 週間カレンダー＋期間バー＋カテゴリ絞り込み） ---- */
 let calOff=0;
 window.__eventsLoaded=()=>{if(tab==='cal'&&typeof render==='function')render();};
 const EVD=s=>new Date(s);
 const evDayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
 const evFmt=d=>(d.getMonth()+1)+'/'+d.getDate()+'('+['日','月','火','水','木','金','土'][d.getDay()]+')';
 const evTime=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const EV_CATS=['ガチャ','クエスト','コラボ','キャンペーン','ミッション','締切','予定'];
 function evLeft(e,now){
   const ms=e-now;if(ms<0)return '';
   const h=Math.floor(ms/3600000);
@@ -1890,31 +1916,53 @@ function evRow(ev,kind,when,now){
     (kind==='終了'?'<span class="left">'+evLeft(when,now)+'</span>':'')+'</div>';
 }
 function calBody(){
-  const list=(window.EVENTS||[]).slice();
+  const all=(window.EVENTS||[]).slice();
   const now=new Date();
   const upd=window.EVENTS_UPDATED||'';
   const stale=upd&&(now-new Date(upd+'T00:00'))>10*86400000;
-  let h='<div class="card"><b>📅 イベントスケジュール</b><span class="q">データ更新：'+esc(upd||'不明')+'</span>'+
-    '<p class="tip">公式お知らせから転記した予定です。最新情報は<a href="https://www.monster-strike.com/news/event/" target="_blank" rel="noopener" style="color:#9ec1ff">公式サイト</a>で確認してください。</p>'+
+  const cats=EV_CATS.filter(c=>all.some(ev=>ev.c===c));
+  all.forEach(ev=>{if(ev.c&&!cats.includes(ev.c))cats.push(ev.c);});
+  const list=all.filter(ev=>!ui.evHide.includes(ev.c));
+  /* 週は月曜始まり（GameWithの週間カレンダーと同じ区切り） */
+  const today0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const monday=new Date(today0.getFullYear(),today0.getMonth(),today0.getDate()-((today0.getDay()+6)%7)+calOff*7);
+  const weekEnd=new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+7);
+  const sunday=new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+6);
+  let h='<div class="card"><b>📅 イベントカレンダー</b><span class="q">'+(monday.getMonth()+1)+'/'+monday.getDate()+' 〜 '+(sunday.getMonth()+1)+'/'+sunday.getDate()+'</span>'+
+    '<p class="tip">公式お知らせから転記した予定です（データ更新：'+esc(upd||'不明')+'）。最新情報は<a href="https://www.monster-strike.com/news/event/" target="_blank" rel="noopener" style="color:#9ec1ff">公式サイト</a>で確認してください。</p>'+
     (stale?'<p class="tip" style="color:#fb8">⚠ データが古くなっています。新しいイベントが載っていない可能性があります。</p>':'')+
     '<div class="row"><button class="sm ghost" data-a="calweek" data-id="-1">← 前の週</button>'+
     '<button class="sm ghost" data-a="calweek" data-id="0">今週</button>'+
-    '<button class="sm ghost" data-a="calweek" data-id="1">次の週 →</button></div></div>';
-  if(!list.length)return h+'<p>予定データがありません。</p>';
-  const base=new Date(now.getFullYear(),now.getMonth(),now.getDate()+calOff*7);
+    '<button class="sm ghost" data-a="calweek" data-id="1">次の週 →</button></div>'+
+    '<div class="evcats">'+cats.map(c=>'<button class="evchip'+(ui.evHide.includes(c)?' off':'')+'" data-a="evcat" data-id="'+esc(c)+'"><span class="dot '+esc(c)+'"></span>'+esc(c)+'</button>').join('')+'</div></div>';
+  if(!all.length)return h+'<p>予定データがありません。</p>';
+  /* 日付ヘッダー（月〜日、今日を強調、土日色分け） */
+  h+='<div class="gwhead">';
   for(let i=0;i<7;i++){
-    const day=new Date(base.getFullYear(),base.getMonth(),base.getDate()+i);
-    const key=evDayKey(day),isToday=key===evDayKey(now);
-    const items=[];
-    list.forEach(ev=>{
-      const s=EVD(ev.s),e=EVD(ev.e);
-      if(evDayKey(s)===key)items.push({ev:ev,kind:'開始',when:s});
-      if(evDayKey(e)===key)items.push({ev:ev,kind:'終了',when:e});
-    });
-    items.sort((a,b)=>a.when-b.when);
-    h+='<div class="evday">'+evFmt(day)+(isToday?'<span class="today">今日</span>':'')+'</div>'+
-      (items.length?items.map(x=>evRow(x.ev,x.kind,x.when,now)).join(''):'<p class="q" style="margin:0 0 4px">開始・終了の予定なし</p>');
+    const day=new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+i);
+    const cls=(evDayKey(day)===evDayKey(now)?'today':(day.getDay()===6?'sat':(day.getDay()===0?'sun':'')));
+    h+='<div class="'+cls+'">'+['日','月','火','水','木','金','土'][day.getDay()]+'<b>'+day.getDate()+'</b></div>';
   }
+  h+='</div>';
+  /* この週にかかるイベントを期間バーで表示（開始が早い順） */
+  const inWeek=list.filter(ev=>EVD(ev.e)>=monday&&EVD(ev.s)<weekEnd)
+    .sort((a,b)=>EVD(a.s)-EVD(b.s)||EVD(a.e)-EVD(b.e));
+  const todayIdx=Math.floor((today0-monday)/86400000);
+  if(!inWeek.length)h+='<p class="q">この週の予定はありません（カテゴリの絞り込みも確認してください）。</p>';
+  h+=inWeek.map(ev=>{
+    const s=EVD(ev.s),e=EVD(ev.e),span=weekEnd-monday;
+    const left=Math.max(0,(s-monday)/span*100);
+    const right=Math.min(100,(e-monday)/span*100);
+    const contL=s<monday,contR=e>=weekEnd;
+    const live=s<=now&&e>=now;
+    return '<div class="gwrow"><div class="nm"><span class="cat">'+esc(ev.c||'')+'</span>'+
+      '<a href="'+esc(ev.u||'#')+'" target="_blank" rel="noopener">'+esc(ev.t)+'</a>'+
+      '<span class="per">'+evFmt(s)+' '+evTime(s)+' 〜 '+evFmt(e)+' '+evTime(e)+
+      (live?' <span class="left">'+evLeft(e,now)+'</span>':'')+'</span></div>'+
+      (ev.n?'<div class="sub2" style="color:#9aa3b2;font-size:12px;margin-top:2px">'+esc(ev.n)+'</div>':'')+
+      '<div class="gwtrack">'+(todayIdx>=0&&todayIdx<7?'<span class="tdcol" style="left:'+(todayIdx/7*100)+'%;width:'+(100/7)+'%"></span>':'')+
+      '<span class="gwbar '+esc(ev.c||'')+(contL?' cont-l':'')+(contR?' cont-r':'')+'" style="left:'+left.toFixed(2)+'%;width:'+Math.max(0.7,right-left).toFixed(2)+'%"></span></div></div>';
+  }).join('');
   const live=list.filter(ev=>EVD(ev.e)>=now).sort((a,b)=>EVD(a.e)-EVD(b.e));
   h+='<div class="sub">開催中・今後の予定（終了が近い順）</div>'+
     (live.length?live.map(ev=>evRow(ev,EVD(ev.s)>now?'開始':'終了',EVD(ev.s)>now?EVD(ev.s):EVD(ev.e),now)).join(''):'<p>予定はありません。</p>');
