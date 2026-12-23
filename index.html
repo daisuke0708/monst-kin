@@ -175,15 +175,15 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 </style></head><body>
 <div id="app"></div><dialog id="dlg"></dialog><dialog id="pk"></dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="chars.js?v=20261220a" defer onload="window.__charsLoaded&&__charsLoaded()"></script>
-<script src="events.js?v=20261221f" defer onload="window.__eventsLoaded&&__eventsLoaded()"></script>
+<script src="chars.js?v=20261223a" defer onload="window.__charsLoaded&&__charsLoaded()"></script>
+<script src="events.js?v=20261223a" defer onload="window.__eventsLoaded&&__eventsLoaded()"></script>
 <script>
 const SB_URL='https://ooiztmbhtkqxbxmxewmg.supabase.co';
 const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2026.12.21-i';
+const BUILD='2026.12.23-a';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -1698,11 +1698,11 @@ const ACT={
   },
 
   exadd(){
-    /* EXプリセット（2026-12-21確認）。新しいEXが追加されたら週次更新でここに名前と出現率目安を追加する。
+    /* EXプリセット（2026-12-23確認。ジンロンは2026-12-18で出現終了のため削除、後継EXは未発表）。新しいEXが追加されたら週次更新でここに名前と出現率目安を追加する。
        出現率は公式未公表で攻略サイト等の目安。0は不明（未設定）。 */
     const PRE=[['刹那',7],['那由他',3],['阿頼耶',7],['無量大数',9],['涅槃寂静',7],['不可思議',1.3],
       ['アーキレット',1],['コルティーナ',1.5],['アムネディア',4],['インゼムニア',0],['ヒステリシア',0],
-      ['ハクア',1],['ダイナ',1],['ジンロン',10],
+      ['ハクア',1],['ダイナ',1],
       ['グランディオーソ',15],['ヴァルハラ',15],['パズル',15],['ネッテキシ',15],['リズム',15],
       ['ウンエントリヒ',15],['マガツヒ',15],['変若水',15],['ミリアーデ',15]];
     ask('EXカウンター追加',[
