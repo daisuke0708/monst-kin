@@ -1,4 +1,4 @@
-/* モンスト イベントスケジュール（2026-12-21更新）
+/* モンスト イベントスケジュール（2026-12-23更新）
    公式お知らせ（monster-strike.com/news）から転記。日時は日本時間。
    Museの定期実行（週次キャラ更新チェック等）で公式を確認して更新する。
    形式: {t:名前, c:分類, s:開始, e:終了, u:公式URL, n:補足（任意）,
@@ -23,12 +23,13 @@
    形式: {t:名前, c:分類, d:予想日（YYYY-MM-DD）, u:公式URL, basis:根拠, ic/no/img/kw:上と同じ}
    予想は定期開催など根拠があるものだけ入れ、basis に根拠を書く。公式発表が出たら
    EVENTS 側へ移して予想からは消す。予想日が過ぎたら次回分へ繰り上げる。 */
-window.EVENTS_UPDATED='2026-12-21';
+window.EVENTS_UPDATED='2026-12-23';
 window.EVENTS=[
-{t:'トク玉ガチャ利用期限',c:'締切',s:'2026-12-02T12:00',e:'2026-12-21T23:59',u:'https://www.monster-strike.com/news/20261126_4.html',img:'Tokudama.png',kw:'トク玉 クリスマス'},
+{t:'ガチャ「STARLIGHT MIRAGE」',c:'ガチャ',s:'2026-12-22T12:00',e:'2026-12-24T11:59',u:'https://www.monster-strike.com/news/20261221_1.html',n:'光属性キャラのみ排出。ジュリエット・宮本武蔵超UP',ic:'ジュリエット',kw:'STARLIGHT MIRAGE スターライトミラージュ 光属性 ジュリエット 宮本武蔵'},
+{t:'トク玉で引ける！オールスター感謝ガチャ',c:'ガチャ',s:'2026-12-19T12:00',e:'2027-01-11T11:59',u:'https://www.monster-strike.com/news/20261217_5.html',n:'超・獣神くじ当選ガチャも同期限',img:'Tokudama.png',kw:'トク玉 オールスター 感謝 獣神くじ'},
+{t:'超究極・兵クエスト「無明」',c:'クエスト',s:'2026-12-11T19:00',e:'2027-03-02T11:59',u:'https://www.monster-strike.com/news/20261203_3.html',n:'常時出現。デイリークリア体数報酬あり',ic:'無明',kw:'超究極 兵 無明 むみょう'},
 {t:'クエストサーチ活用ミッション',c:'ミッション',s:'2026-12-21T04:00',e:'2026-12-26T03:59',u:'https://www.monster-strike.com/news/20261217_3.html',n:'クエストサーチでクリアするとオーブ1個',img:'Orb.png'},
 {t:'禁忌の獄・禁忌の獄〜深淵〜',c:'クエスト',s:'2026-12-21T12:00',e:'2027-01-08T11:59',u:'https://www.monster-strike.com/news/20261218_1.html',img:'Forbidden_abyss.icon.png',kw:'禁忌 深淵 きんき'},
-{t:'ガチャ「グリーンファンタジー」',c:'ガチャ',s:'2026-12-20T12:00',e:'2026-12-22T11:59',u:'https://www.monster-strike.com/news/20261218_2.html',n:'木属性キャラのみ排出',ic:'希望ミューズ',kw:'グリーンファンタジー 木属性 ミューズ ザドキエル'},
 {t:'復刻モンストクリスマス6種',c:'ガチャ',s:'2026-12-22T12:00',e:'2026-12-25T23:59',u:'https://www.monster-strike.com/news/20261218_3.html',ic:'エリスα',kw:'クリスマス 復刻 エリスα リリネーヴェα ルルネーヴェα'},
 {t:'神獣の聖域 金卵排出率2倍',c:'キャンペーン',s:'2026-12-22T00:00',e:'2026-12-31T23:59',u:'https://www.monster-strike.com/news/20261217_5.html',ic:'テンリン',kw:'神獣 聖域 金卵 テンリン'},
 {t:'破界の星墓 ミッション挑戦期間',c:'締切',s:'2026-12-01T12:00',e:'2026-12-23T11:59',u:'https://www.monster-strike.com/news/20261126_1.html',n:'報酬の受取期限は12/24 3:59まで',img:'https://www.monster-strike.com/entryimage/ePpnfQGw_hakainoseibo.png',pos:'100% 50%',kw:'星墓 破界 せいぼ'},
