@@ -89,6 +89,9 @@ label.ck input{width:auto;margin-top:5px}
 .cl{display:flex;gap:6px;align-items:center}
 .cl input{flex:1;min-width:0}
 .cl button{flex:none;white-space:nowrap;padding:7px 11px;font-size:13px}
+.kageki{color:#7ee2a8;font-size:11px;margin-left:6px;font-weight:700;white-space:nowrap}
+.kageki.full{color:#ffd60a}
+.kageki.ng{color:#5f6878;font-weight:normal}
 .ct{color:#9aa3b2;font-size:11px;margin-left:6px;font-weight:normal}
 .cicon{width:40px;height:40px;vertical-align:middle;border-radius:11px;margin-right:9px;object-fit:cover;background:#22262f;border:1px solid #2a2e38}
 .cicon.a火{background:linear-gradient(135deg,#e5484d,#b4232a)}
@@ -186,7 +189,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2026.12.28-c';
+const BUILD='2026.12.28-d';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -926,6 +929,165 @@ function iconDlg(){
   d.showModal();
 }
 
+/* ---- 加撃最適化（9撃） ----
+   加撃系の実は同族・撃種・戦型の3カテゴリ×加撃/加撃速/加命撃の3種＝9種。
+   効果は自分を含む味方に届き、届く条件は実を持つキャラと対象の種族/撃種/戦型の一致。
+   同じ実が複数あっても重複せず1つ分。数値は特L基準。 */
+const KAGEKI_CATS=[
+  {k:'race',l:'同族',v:[3000,2000,2000]},
+  {k:'shot',l:'撃種',v:[1500,1000,1000]},
+  {k:'type',l:'戦型',v:[1500,1000,1000]}];
+const KAGEKI_KINDS=['加撃','加撃速','加命撃'];
+const KAGEKI_FRUITS=[];
+const KAGEKI_MAP={};
+KAGEKI_CATS.forEach((c,ci)=>KAGEKI_KINDS.forEach((kd,fi)=>{
+  const n=c.l+'の絆・'+kd;
+  KAGEKI_MAP[n]={cat:c.k,val:c.v[fi],ci:ci,fi:fi,idx:KAGEKI_FRUITS.length};
+  KAGEKI_FRUITS.push(n);
+}));
+const slotInfo=s=>{
+  if(!s||!s.name)return null;
+  const c=charOf(s.name);
+  return c?{race:c.race||'',shot:c.shot||'',type:c.type||''}:null;
+};
+const infoComplete=i=>!!(i&&i.race&&i.shot&&i.type);
+/* 各スロットが現在の実構成で受けられる加撃（撃数と特L合計）。
+   種族・撃種・戦型が分からないキャラは unknown（推測しない）。
+   持ち主側の情報が分からない実は、届くか判定できないため数に入れない。 */
+function kagekiCalc(slots,fruitLists){
+  const infos=slots.map(slotInfo);
+  return slots.map((s,ti)=>{
+    if(!s||!s.name)return null;
+    const t=infos[ti];
+    if(!infoComplete(t))return {unknown:true,cnt:0,sum:0};
+    const got=new Set();
+    slots.forEach((c,ci)=>{
+      const inf=infos[ci];
+      if(!infoComplete(inf))return;
+      ((fruitLists?fruitLists[ci]:c.fruits)||[]).forEach(f=>{
+        const m=KAGEKI_MAP[f];
+        if(m&&inf[m.cat]===t[m.cat])got.add(f);
+      });
+    });
+    let sum=0;got.forEach(f=>{sum+=KAGEKI_MAP[f].val;});
+    return {cnt:got.size,sum:sum};
+  });
+}
+const kagekiLabel=(slots,i,fruitLists)=>{
+  const r=kagekiCalc(slots,fruitLists)[i];
+  if(!r)return '';
+  if(r.unknown)return '<small class="kageki ng">加撃不明</small>';
+  return '<small class="kageki'+(r.cnt>=9?' full':'')+'">'+r.cnt+'撃 +'+r.sum.toLocaleString()+'</small>';
+};
+/* 盛りたいキャラ（第一優先p1・第二優先p2、p2は-1可）への加撃が最大になる実の割り振りを探索する。
+   評価順: 第一優先の撃数→攻撃合計→第二優先の撃数→攻撃合計→将命・兵命を置ける余地→
+   カテゴリ3種セットの集中→既存の実の保持。対象に届かない加撃は割り振らない（無駄なため）。
+   余り枠は将命削り・兵命削り（各1つ）→速必殺（優先キャラ優先）→友撃→速必殺→既存の実→ケガ減りで埋める。 */
+function kagekiOptimize(slots,p1,p2){
+  const infos=slots.map(slotInfo);
+  const named=slots.map((s,i)=>s&&s.name?i:-1).filter(i=>i>=0);
+  const cur=slots.map(s=>((s&&s.fruits)||[]).slice(0,4));
+  const prio=[p1,p2].filter(i=>i>=0);
+  /* 優先キャラに届く加撃だけが候補。届けられる持ち主（情報が分かるキャラ）を列挙 */
+  const cand=[];
+  KAGEKI_FRUITS.forEach(f=>{
+    const m=KAGEKI_MAP[f];
+    const carriers=named.filter(ci=>infoComplete(infos[ci])&&prio.some(pi=>infos[ci][m.cat]===infos[pi][m.cat]));
+    if(carriers.length)cand.push({f:f,m:m,carriers:carriers});
+  });
+  const cap=[0,0,0,0];
+  const assign=new Array(cand.length).fill(-1);
+  const catCnt=[0,1,2,3].map(()=>[0,0,0]);
+  let mask1=0,mask2=0,sum1=0,sum2=0,keep=0,best=null;
+  const popcnt=x=>{let n=0;while(x){n+=x&1;x>>=1;}return n;};
+  /* 残り候補で到達しうる上限（枝刈り用） */
+  const suf=cand.map(()=>null);
+  let a1=0,as1=0,a2=0,as2=0;
+  for(let i=cand.length-1;i>=0;i--){
+    const c=cand[i];
+    if(c.carriers.some(ci=>infos[ci][c.m.cat]===infos[p1][c.m.cat])){a1++;as1+=c.m.val;}
+    if(p2>=0&&c.carriers.some(ci=>infos[ci][c.m.cat]===infos[p2][c.m.cat])){a2++;as2+=c.m.val;}
+    suf[i]=[a1,as1,a2,as2];
+  }
+  function scoreNow(){
+    const used=cap.reduce((a,b)=>a+b,0);
+    let conc=0;
+    catCnt.forEach(a=>a.forEach(k=>{conc+=[0,0,1,3][k];}));
+    return [popcnt(mask1),sum1,popcnt(mask2),sum2,Math.min(2,named.length*4-used),conc,keep];
+  }
+  const cmp=(a,b)=>{
+    for(let i=0;i<a.length;i++){if(a[i]!==b[i])return a[i]-b[i];}
+    return 0;
+  };
+  (function rec(i){
+    if(best&&i<cand.length){
+      const s=suf[i],cur=scoreNow();
+      const opt=[cur[0]+s[0],cur[1]+s[1],cur[2]+s[2],cur[3]+s[3],2,cur[5]+3*(cand.length-i),cur[6]+(cand.length-i)];
+      if(cmp(opt,best.sc)<=0)return;
+    }
+    if(i>=cand.length){
+      const sc=scoreNow();
+      if(!best||cmp(sc,best.sc)>0)best={sc:sc,assign:assign.slice()};
+      return;
+    }
+    const c=cand[i];
+    /* 良い解を早く見つけるため、割り振る選択肢を先に試す（既存の実・3種セット集中を優先） */
+    const order=c.carriers.slice().sort((a,b)=>
+      ((cur[b].includes(c.f)?4:0)+catCnt[b][c.m.ci]*2-cap[b])-((cur[a].includes(c.f)?4:0)+catCnt[a][c.m.ci]*2-cap[a])||a-b);
+    order.forEach(ci=>{
+      if(cap[ci]>=4)return;
+      const to1=infos[ci][c.m.cat]===infos[p1][c.m.cat];
+      const to2=p2>=0&&infos[ci][c.m.cat]===infos[p2][c.m.cat];
+      cap[ci]++;assign[i]=ci;catCnt[ci][c.m.ci]++;
+      if(cur[ci].includes(c.f))keep++;
+      if(to1){mask1|=1<<c.m.idx;sum1+=c.m.val;}
+      if(to2){mask2|=1<<c.m.idx;sum2+=c.m.val;}
+      rec(i+1);
+      if(to1){mask1&=~(1<<c.m.idx);sum1-=c.m.val;}
+      if(to2){mask2&=~(1<<c.m.idx);sum2-=c.m.val;}
+      if(cur[ci].includes(c.f))keep--;
+      catCnt[ci][c.m.ci]--;cap[ci]--;
+    });
+    assign[i]=-1;rec(i+1);
+  })(0);
+  const prop=slots.map((s,i)=>named.includes(i)?[]:cur[i].slice());
+  cand.forEach((c,i)=>{
+    const ci=best.assign[i];
+    if(ci>=0)prop[ci].push(c.f);
+  });
+  prop.forEach(a=>a.sort((x,y)=>KAGEKI_MAP[x].idx-KAGEKI_MAP[y].idx));
+  const free=i=>4-prop[i].length;
+  const add=(i,f)=>{
+    if(i<0||!named.includes(i)||free(i)<=0||prop[i].includes(f))return false;
+    prop[i].push(f);return true;
+  };
+  /* 将命・兵命を編成に1つずつ。既に持っているキャラ、次に優先キャラ以外、空きの多い順 */
+  let shouSlot=-1;
+  ['将命削りの力','兵命削りの力'].forEach(f=>{
+    if(named.some(i=>prop[i].includes(f)))return;
+    const cands=named.filter(i=>free(i)>0).sort((a,b)=>{
+      const sc=i=>(cur[i].includes(f)?100:0)+(f==='兵命削りの力'&&i===shouSlot?50:0)+(!prio.includes(i)?10:0)+free(i);
+      return sc(b)-sc(a)||a-b;
+    });
+    if(cands.length&&add(cands[0],f)&&f==='将命削りの力')shouSlot=cands[0];
+  });
+  prio.forEach(i=>add(i,'速必殺の力'));
+  prio.concat(named.filter(i=>!prio.includes(i))).forEach(i=>add(i,'熱き友撃の力'));
+  named.forEach(i=>add(i,'速必殺の力'));
+  /* 既存の実（スピクリ等）は、編成内で重複しない範囲で残す */
+  named.forEach(i=>cur[i].forEach(f=>{
+    if(!named.some(j=>prop[j].includes(f)))add(i,f);
+  }));
+  named.forEach(i=>['ケガ減りの力','ちび癒しの力','毒がまんの力','一撃失心の力'].forEach(f=>add(i,f)));
+  const rank=f=>{
+    if(KAGEKI_MAP[f])return KAGEKI_MAP[f].idx;
+    const r={'将命削りの力':10,'兵命削りの力':11,'速必殺の力':12,'熱き友撃の力':13}[f];
+    return r==null?20:r;
+  };
+  prop.forEach((a,i)=>{if(named.includes(i))a.sort((x,y)=>rank(x)-rank(y));});
+  return {fruits:prop,calc:kagekiCalc(slots,prop),score:best.sc};
+}
+
 /* ---- 入力項目の定義 ---- */
 const FRUIT_PRESETS=[
  {l:'同撃3種',v:['同族の絆・加撃','同族の絆・加撃速','同族の絆・加命撃']},
@@ -1308,6 +1470,72 @@ function searchDlg(){
 }
 
 
+
+/* ---- 加撃最適化ダイアログ ---- */
+function kagekiDlg(t,quest){
+  const d=$('#dlg');
+  const infos=t.slots.map(slotInfo);
+  const selectable=i=>!!(t.slots[i].name&&infoComplete(infos[i]));
+  let p1=-1,p2=-1,prop=null;
+  function paint(){
+    let h='<form onsubmit="return false"><h3>加撃最適化</h3>'+
+      '<p class="tip" style="margin:6px 0">盛りたいキャラを第一優先・第二優先の順にタップしてください（1体だけでもOK。もう一度タップで外れます）。加撃は特L基準で、同じ実の重複は1つ分で計算します。余り枠は将命・兵命（各1つ）→速必殺→友撃の順で埋めます。</p>';
+    t.slots.forEach((s,i)=>{
+      if(!s.name)return;
+      const badge=i===p1?'<span class="badge g">第一優先</span>':i===p2?'<span class="badge b">第二優先</span>':'';
+      const note=selectable(i)?'':'<span class="q">種族・撃種・戦型が未登録のため選べません</span>';
+      h+='<button type="button" class="srow" data-pick="'+i+'"'+(selectable(i)?'':' disabled style="opacity:.55"')+'>'+
+        '<span><b>'+(i+1)+'. '+esc(s.name)+'</b>'+ctag(s.name)+kagekiLabel(t.slots,i)+badge+note+'</span></button>';
+    });
+    if(prop){
+      h+='<div class="sub">おすすめ構成</div>';
+      t.slots.forEach((s,i)=>{
+        if(!s.name)return;
+        h+='<div class="slot">'+cicon(s.name)+'<b>'+(i+1)+'. '+esc(s.name)+'</b>'+ctag(s.name)+kagekiLabel(t.slots,i,prop.fruits)+
+          '<div>'+fch(prop.fruits[i])+'</div></div>';
+      });
+      h+='<p class="tip">適用すると、このパーティの実が上の構成に上書きされます。同じ名前が1体だけのキャラは、対応する厳選予定・バンク・他の編成にも反映されます（完了チェックは残る実の分だけ保持）。</p>';
+    }
+    h+='<div class="row"><button type="button" id="cx" class="ghost">閉じる</button>'+
+      '<button type="button" id="kapply"'+(prop?'':' disabled style="opacity:.45"')+'>この構成を適用</button></div></form>';
+    d.innerHTML=h;
+    d.querySelector('#cx').onclick=()=>d.close();
+    d.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
+      const i=+b.dataset.pick;
+      if(i===p1){p1=p2;p2=-1;}
+      else if(i===p2)p2=-1;
+      else if(p1<0)p1=i;
+      else if(p2<0)p2=i;
+      else p2=i;
+      prop=p1>=0?kagekiOptimize(t.slots,p1,p2):null;
+      paint();
+    });
+    const ap=d.querySelector('#kapply');
+    if(ap)ap.onclick=()=>{
+      if(!prop)return;
+      if(!confirm('この構成でパーティの実を上書きしますか？'))return;
+      const olds=t.slots.map(s=>({name:s.name,fruits:s.fruits.slice(),crest:s.crest,accountIndex:s.accountIndex}));
+      t.slots.forEach((s,i)=>{if(s.name)s.fruits=prop.fruits[i].slice(0,4);});
+      /* 同じ名前が複数いる場合は対応付けが曖昧になるため、このパーティ内だけ更新する */
+      let nItem=0,nBank=0,nSlot=0;
+      olds.forEach((o,i)=>{
+        if(!o.name)return;
+        if(t.slots.filter(x=>skey(x.name)===skey(o.name)).length>1)return;
+        const r=propagateSlotEdit(t.slots[i],o.name,o.fruits,t.slots[i].fruits,o.crest,o.accountIndex,quest);
+        nItem+=r.nItem;nBank+=r.nBank;nSlot+=r.nSlot;
+      });
+      d.close();commit();
+      const parts=[];
+      if(nItem)parts.push('厳選'+nItem+'件');
+      if(nBank)parts.push('バンク'+nBank+'件');
+      if(nSlot)parts.push('他の編成'+nSlot+'か所');
+      showToast('加撃最適化を適用しました'+(parts.length?'（'+parts.join('・')+'にも反映）':''),null);
+    };
+  }
+  paint();
+  d.showModal();
+}
+
 /* ---- 編成スロットの直接編集と反映 ---- */
 /* スロットの実・紋章の変更を、対応する厳選項目・バンク・他の編成スロットへ反映する。
    対応付け: 同じキャラ名で、クエストが一致するか実の組み合わせが変更前と一致するもの。
@@ -1634,6 +1862,11 @@ const ACT={
     const Fi=flOf(b.dataset.f,b.dataset.g);if(!Fi)return;
     const t=Fi.templates.find(x=>x.id===id);if(t)sendParty(t,Fi.name);
   },
+  topt(id,b){
+    const Fi=flOf(b.dataset.f,b.dataset.g);if(!Fi)return;
+    const t=Fi.templates.find(x=>x.id===id);if(t)kagekiDlg(t,Fi.name);
+  },
+  fopt(id){const f=S.formations.find(x=>x.id===id);if(f)kagekiDlg(f,f.quest||'');},
   ftodo(id){const f=S.formations.find(x=>x.id===id);if(f)addToTodo(f,f.quest||'');},
   fcopy(id){const f=S.formations.find(x=>x.id===id);if(f)doCopy(partyText({title:'',guardian:f.guardian,slots:f.slots},f.quest||''));},
   fsend(id){const f=S.formations.find(x=>x.id===id);if(f)sendParty({title:'',guardian:f.guardian,slots:f.slots},f.quest||'');},
@@ -1931,7 +2164,7 @@ function todoBody(){
 }
 function slotsHtml(f,ctx){
   return f.slots.map((s,i)=>'<div class="slot"'+(ctx&&s.name?' data-a="slotedit" data-id="'+ctx.id+'" data-i="'+i+'" data-kind="'+ctx.kind+'"'+(ctx.fid?' data-f="'+ctx.fid+'" data-g="'+ctx.fiid+'"':'')+' title="タップで厳選を編集"':'')+'>'+
-    (ctx&&s.name?'<span class="ed">✎ 編集</span>':'')+cicon(s.name)+'<b>'+(i+1)+'. '+esc(s.name||'-')+'</b>'+ctag(s.name)+gw(s.name,'評価')+(s.accountIndex>=0?'<span class="q">['+esc(S.accountNames[s.accountIndex])+']</span>':'')+(s.owner?'<span class="q">👤'+esc(s.owner)+'</span>':'')+
+    (ctx&&s.name?'<span class="ed">✎ 編集</span>':'')+cicon(s.name)+'<b>'+(i+1)+'. '+esc(s.name||'-')+'</b>'+ctag(s.name)+kagekiLabel(f.slots,i)+gw(s.name,'評価')+(s.accountIndex>=0?'<span class="q">['+esc(S.accountNames[s.accountIndex])+']</span>':'')+(s.owner?'<span class="q">👤'+esc(s.owner)+'</span>':'')+
     '<div>'+fch(s.fruits)+'</div><div>'+cch(s.crest)+'</div></div>').join('');
 }
 function shSlots(p){
@@ -1970,7 +2203,7 @@ const kindRank=t=>t.kind==='ソロ最適'?0:t.kind==='マルチ最適'?1:2;
 const sortTmpls=ts=>ts.map((t,i)=>[t,i]).sort((a,b)=>kindRank(a[0])-kindRank(b[0])||a[1]-b[1]).map(x=>x[0]);
 function tmplCard(t,F,Fi){
   return '<div class="card'+(hlId===t.id?' hl':'')+'" data-hl="'+t.id+'"><b>'+esc(t.title||'(名前なし)')+'</b>'+(t.kind?'<span class="badge '+(t.kind==='ソロ最適'?'g':'b')+'">'+esc(t.kind)+'</span>':'')+(t.guardian?'<span class="q">守護獣: '+esc(t.guardian)+'</span>':'')+gw(Fi.name,'攻略')+slotsHtml(t,{kind:'tmpl',id:t.id,fid:F.id,fiid:Fi.id})+
-    btns([['ttodo','厳選予定に追加','ok'],['tsend','友達に送る'],['tcopy','コピー'],['tedit','編集'],['tdup','複製'],['tdel','削除','red']],t.id,' data-f="'+F.id+'" data-g="'+Fi.id+'"')+'</div>';
+    btns([['ttodo','厳選予定に追加','ok'],['topt','加撃最適化'],['tsend','友達に送る'],['tcopy','コピー'],['tedit','編集'],['tdup','複製'],['tdel','削除','red']],t.id,' data-f="'+F.id+'" data-g="'+Fi.id+'"')+'</div>';
 }
 function sortFiles(fs){
   const k=o=>ykey(o.Fi.name),n=o=>o.Fi.templates.length;
@@ -2020,7 +2253,7 @@ function formList(){
     h+='<div class="sub">従来の編成（フォルダ導入前に登録したもの）</div>';
     h+=lg.map(f=>'<div class="card'+(hlId===f.id?' hl':'')+'" data-hl="'+f.id+'"><b>'+questIcon(f.quest)+esc(f.quest||'(クエスト未設定)')+'</b>'+gw(f.quest,'攻略')+
       (f.guardian?'<span class="q">守護獣: '+esc(f.guardian)+'</span>':'')+slotsHtml(f,{kind:'form',id:f.id})+
-      btns([['ftodo','厳選予定に追加','ok'],['fsend','友達に送る'],['fcopy','コピー'],['edit','編集'],['del','削除','red']],f.id)+'</div>').join('');
+      btns([['ftodo','厳選予定に追加','ok'],['fopt','加撃最適化'],['fsend','友達に送る'],['fcopy','コピー'],['edit','編集'],['del','削除','red']],f.id)+'</div>').join('');
   }
   if(!S.folders.length&&!lg.length)h='<p>フォルダはありません。右下の＋で追加できます。</p>';
   else if(filt&&!hits&&!lg.length)h='<p>見つかりませんでした。</p>';
