@@ -52,6 +52,8 @@ input:disabled,select:disabled{opacity:.5}
 label,.fld{display:block;margin:9px 0;font-size:13px;color:#9aa3b2}
 .fl{display:block;margin-bottom:3px}
 .chips{display:flex;flex-wrap:wrap;margin-bottom:4px}
+.preset-row{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 6px}
+.preset-row button{flex:1 1 auto;padding:8px 6px;font-size:12.5px;white-space:nowrap}
 .sg{display:flex;flex-wrap:wrap;margin-top:4px}
 dialog h4{margin:16px 0 0;color:#f2f3f5;border-top:1px solid #232833;padding-top:12px}
 dialog{background:#171a20;color:#f2f3f5;border:1px solid #262b35;border-radius:16px;width:min(94vw,520px);max-height:88vh;overflow:auto;padding:16px}
@@ -183,7 +185,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2026.12.27-a';
+const BUILD='2026.12.28-a';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -687,7 +689,8 @@ function ask(title,fields,init,ok){
     const v=init[f.k]!=null?init[f.k]:'';
     if(f.t==='chk'){h+='<label class="ck"><input type="checkbox" name="'+f.k+'"'+(v?' checked':'')+'><span>'+esc(f.l)+'</span></label>';return;}
     if(f.t==='chips'){
-      h+='<div class="fld"><span class="fl">'+esc(f.l)+'</span><div class="chips" data-chips="'+f.k+'"></div><select data-ci="'+f.k+'"></select></div>';return;}
+      const pr=f.presets?'<div class="preset-row" data-presets="'+f.k+'">'+f.presets.map((x,i)=>'<button type="button" class="sm ghost" data-preset="'+i+'">'+esc(x.l)+'</button>').join('')+'</div>':'';
+      h+='<div class="fld"><span class="fl">'+esc(f.l)+'</span>'+pr+'<div class="chips" data-chips="'+f.k+'"></div><select data-ci="'+f.k+'"></select></div>';return;}
     if(f.t==='sel'){
       const list=f.opts.slice();if(v&&!list.includes(v))list.push(v);
       h+='<label>'+esc(f.l)+'<select name="'+f.k+'" data-sel="1">'+(f.req?'':'<option value="">（なし）</option>')+
@@ -788,9 +791,28 @@ function ask(title,fields,init,ok){
     }
     sel.value='';
   }
+  const resolveAttr=f=>{
+    const ci=fields.find(x=>x.t==='cinfo'&&x.nameKey===f.nameKey);
+    if(ci){const w=d.querySelector('[data-cinfo="'+ci.k+'"]');if(w&&w._st&&w._st.attr)return w._st.attr;}
+    const inp=f.nameKey?fm.elements[f.nameKey]:null;
+    if(inp){
+      if(inp.dataset.cb&&CB[inp.dataset.cb]&&CB[inp.dataset.cb].attr)return CB[inp.dataset.cb].attr;
+      const c=charOf(inp.value);if(c&&c.attr)return c.attr;
+    }
+    return '';
+  };
   fields.filter(f=>f.t==='chips').forEach(f=>{
     const sel=d.querySelector('[data-ci="'+f.k+'"]'),box=d.querySelector('[data-chips="'+f.k+'"]');
     draw(f);
+    const pr=d.querySelector('[data-presets="'+f.k+'"]');
+    if(pr)pr.onclick=e=>{
+      const b=e.target.closest('[data-preset]');if(!b)return;
+      const x=f.presets[+b.dataset.preset];
+      const vals=typeof x.v==='function'?x.v(resolveAttr(f)):x.v;
+      /* プリセットの分を先頭にセットし、それ以外の既存分（4つ目など）は残す */
+      cv[f.k]=vals.concat(cv[f.k].filter(y=>!vals.includes(y))).slice(0,f.max);
+      draw(f);
+    };
     box.onclick=e=>{const r=e.target.closest('[data-rm]');if(r){cv[f.k].splice(+r.dataset.rm,1);draw(f);}};
     sel.addEventListener('change',()=>{
       let v=sel.value;
@@ -903,16 +925,27 @@ function iconDlg(){
 }
 
 /* ---- 入力項目の定義 ---- */
-const FRUIT_F=k=>({k:k,t:'chips',l:'わくわくの実（4つまで）',pl:'わくわくの実',max:4,opts:optFruit()});
+const FRUIT_PRESETS=[
+ {l:'同撃3種',v:['同族の絆・加撃','同族の絆・加速','同族の絆・加命']},
+ {l:'撃撃3種',v:['撃種の絆・加撃','撃種の絆・加速','撃種の絆・加命']},
+ {l:'戦撃3種',v:['戦型の絆・加撃','戦型の絆・加速','戦型の絆・加命']},
+ {l:'将命・兵命・速必殺',v:['将命削りの力','兵命削りの力','速必殺の力']},
+ {l:'将命・兵命・友撃',v:['将命削りの力','兵命削りの力','熱き友撃の力']}];
+const ADV_ATTR={火:'木',水:'火',木:'水',光:'闇',闇:'光'};
+const CREST_PRESETS=[
+ {l:'対○・対将・対兵・対弱',v:a=>(a?['対'+ADV_ATTR[a]+'の心得']:[]).concat(['対将の心得','対兵の心得','対弱の心得'])},
+ {l:'対○・対将・対兵・守護獣の加勢',v:a=>(a?['対'+ADV_ATTR[a]+'の心得']:[]).concat(['対将の心得','対兵の心得','守護獣の加勢'])}];
+const FRUIT_F=(k,nameKey)=>({k:k,t:'chips',l:'わくわくの実（4つまで）',pl:'わくわくの実',max:4,opts:optFruit(),presets:FRUIT_PRESETS,nameKey:nameKey});
+const CREST_F=(k,nameKey)=>({k:k,t:'chips',l:'紋章（4つまで）',pl:'紋章',max:4,opts:optCrest(),presets:CREST_PRESETS,nameKey:nameKey});
 const CI=k=>({k:'ci',t:'cinfo',nameKey:k});
-const itemFields=()=>[{k:'name',l:'キャラ名（入力すると候補が出ます）',list:'dl-char'},CI('name'),{k:'quest',l:'クエスト（前回の入力が入っています）',list:'dl-quest'},FRUIT_F('goals')];
-const bankFields=()=>[{k:'monster',l:'キャラ名（任意。空欄でも登録できます）',list:'dl-char'},CI('monster'),FRUIT_F('fruits')];
+const itemFields=()=>[{k:'name',l:'キャラ名（入力すると候補が出ます）',list:'dl-char'},CI('name'),{k:'quest',l:'クエスト（前回の入力が入っています）',list:'dl-quest'},FRUIT_F('goals','name')];
+const bankFields=()=>[{k:'monster',l:'キャラ名（任意。空欄でも登録できます）',list:'dl-char'},CI('monster'),FRUIT_F('fruits','monster')];
 const bankOk=v=>(!v.monster&&!v.fruits.length)?'キャラ名か実のどちらかを入れてください':null;
 function slotFields(){
   const r=[];
   for(let i=0;i<4;i++){
-    r.push({t:'head',l:'キャラ'+(i+1)},{k:'n'+i,l:'キャラ名',list:'dl-char',cb:'ci'+i},FRUIT_F('f'+i),
-      {k:'c'+i,t:'chips',l:'紋章（4つまで）',pl:'紋章',max:4,opts:optCrest()},
+    r.push({t:'head',l:'キャラ'+(i+1)},{k:'n'+i,l:'キャラ名',list:'dl-char',cb:'ci'+i},FRUIT_F('f'+i,'n'+i),
+      CREST_F('c'+i,'n'+i),
       {k:'a'+i,l:'持ち主アカウント（自分のアカウント。指定しない場合は（なし））',t:'sel',opts:S.accountNames.slice(),strict:true},
       {k:'o'+i,l:'持ち主の名前（任意・友達の名前など。登録した友達が候補に出ます）',t:'sel',opts:ownerOpts()});
   }
@@ -1342,8 +1375,8 @@ const ACT={
     ask('「'+oldName+'」の厳選を編集',[
       {t:'note',l:'実・紋章を変えると、対応する未完了／完了・バンク・他の編成にも反映されます（同じキャラで、クエストが一致するか実の組み合わせが同じもの）。キャラ名を変えた場合は、このスロットだけ変わります。'},
       {k:'name',l:'キャラ名',list:'dl-char',cb:'ci'},
-      FRUIT_F('fruits'),
-      {k:'crest',t:'chips',l:'紋章（4つまで）',pl:'紋章',max:4,opts:optCrest()}
+      FRUIT_F('fruits','name'),
+      CREST_F('crest','name')
     ],{name:s.name,fruits:s.fruits,crest:s.crest,ci:charOf(s.name)},v=>{
       const nm=canon(v.name,SRC()['dl-char']);
       if(!nm)return 'キャラ名を入れてください';
