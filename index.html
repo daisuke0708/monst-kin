@@ -75,6 +75,7 @@ label.ck{display:flex;gap:8px;align-items:flex-start;color:#f2f3f5;font-size:14p
 label.ck input{width:auto;margin-top:5px}
 .badge{background:#c33;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;margin-left:6px;vertical-align:1px}
 .badge.g{background:#1f7a4c}
+.badge.b{background:#2f6fed}
 .ci{margin:4px 0 8px}
 .ci .bg{display:flex;gap:4px;margin-bottom:4px}
 .ci .bg button{flex:1;padding:8px 2px;font-size:13px}
@@ -185,7 +186,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2026.12.28-b';
+const BUILD='2026.12.28-c';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
@@ -388,7 +389,7 @@ const questIcon=(name,cls)=>{
 };
 
 const UIK='monst_ui_v1';
-let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false,oInb:false,lastQuest:''};
+let ui={tsort:'kana',fsel:[],qsel:[],qsort:'reg',folSel:[],onlyReg:false,oSum:false,oCtl:false,oInb:false,fCtlOpen:false,lastQuest:''};
 try{Object.assign(ui,JSON.parse(localStorage.getItem(UIK)||'{}'));}catch(e){}
 ['fsel','qsel','folSel'].forEach(k=>{if(!Array.isArray(ui[k]))ui[k]=[];});
 if(ui.tsort!=='kana'&&ui.tsort!=='quest')ui.tsort='kana';
@@ -473,7 +474,8 @@ function normForm(f){
   return {id:f.id||uid(),quest:stripShirenParen(f.quest||''),guardian:typeof f.guardian==='string'?f.guardian:'',
     slots:[0,1,2,3].map(i=>{const s=sl[i]||{};return {name:s.name||'',fruits:arr(s.fruits).slice(0,4),crest:arr(s.crest).slice(0,4),accountIndex:Number.isInteger(s.accountIndex)?s.accountIndex:-1,owner:typeof s.owner==='string'?s.owner:''};})};
 }
-function normTmpl(t){const n=normForm(t);n.title=stripShirenParen(t.title||'');n.quest='';return n;}
+const TMPL_KINDS=['ソロ最適','マルチ最適'];
+function normTmpl(t){const n=normForm(t);n.title=stripShirenParen(t.title||'');n.quest='';n.kind=TMPL_KINDS.includes(t.kind)?t.kind:'';return n;}
 const normFile=x=>({id:x.id||uid(),name:stripShirenParen(x.name||''),templates:(Array.isArray(x.templates)?x.templates:[]).map(normTmpl)});
 const normFolder=f=>({id:f.id||uid(),name:stripShirenParen(f.name||''),files:(Array.isArray(f.files)?f.files:[]).map(normFile)});
 const normContact=c=>({email:String(c&&c.email||'').normalize('NFKC').toLowerCase().trim(),name:clean(c&&c.name||'')});
@@ -967,11 +969,13 @@ function slotsFromV(v){
 const formFields=()=>[{k:'quest',l:'クエスト',list:'dl-quest'},{k:'guardian',l:'守護獣（1体）',t:'sel',opts:optGuard()},...slotFields()];
 const formInit=f=>slotInit(f,{quest:f.quest,guardian:f.guardian});
 const formFromV=(v,id)=>({id:id||uid(),quest:canon(v.quest,SRC()['dl-quest']),guardian:v.guardian,slots:slotsFromV(v)});
-const tmplFields=()=>[{k:'title',l:'テンプレ名（最初はファイル名が入っています。変えたいときだけ書き換えてください）'},{k:'guardian',l:'守護獣（1体）',t:'sel',opts:optGuard()},...slotFields()];
-const tmplInit=t=>slotInit(t,{title:t.title,guardian:t.guardian});
+const tmplFields=()=>[{k:'title',l:'テンプレ名（最初はファイル名が入っています。変えたいときだけ書き換えてください）'},{k:'kind',l:'種別（ソロ最適／マルチ最適。指定しない場合は（なし））',t:'sel',opts:TMPL_KINDS.slice(),strict:true},{k:'guardian',l:'守護獣（1体）',t:'sel',opts:optGuard()},...slotFields()];
+const tmplInit=t=>slotInit(t,{title:t.title,kind:t.kind||'',guardian:t.guardian});
 const autoTitle=sl=>{const s=sl.find(x=>x.name);return s?s.name+'パ':'パーティ';};
 const tmplOk=v=>[0,1,2,3].some(i=>v['n'+i])?null:'キャラを1体以上入れてください';
-const tmplFromV=(v,id,def)=>{const sl=slotsFromV(v);return {id:id||uid(),title:clean(v.title)||def||autoTitle(sl),quest:'',guardian:v.guardian,slots:sl};};
+const tmplFromV=(v,id,def)=>{const sl=slotsFromV(v);return {id:id||uid(),title:clean(v.title)||def||autoTitle(sl),kind:TMPL_KINDS.includes(v.kind)?v.kind:'',quest:'',guardian:v.guardian,slots:sl};};
+const kindDup=(Fi,kind,exceptId)=>kind?Fi.templates.find(x=>x.kind===kind&&x.id!==exceptId):null;
+const kindDupMsg=kind=>'このファイルにはすでに「'+kind+'」があります。更新する場合は、そのパーティの「編集」から変更してください';
 
 function editList(title,key){
   ask(title,[{k:'t',l:'1行に1つ。消すと選択肢から消えます。全部消して保存すると、初期の一覧に戻ります。',t:'area',rows:16}],{t:S[key].join('\n')},v=>{
@@ -1016,7 +1020,7 @@ function addToTodo(f,quest,mine){
   });
 }
 function partyText(t,quest){
-  const L=['【'+(t.title||'パーティ')+'】'+(quest||'')];
+  const L=['【'+(t.title||'パーティ')+(t.kind?'（'+t.kind+'）':'')+'】'+(quest||'')];
   if(t.guardian)L.push('守護獣：'+t.guardian);
   t.slots.forEach((s,i)=>{
     if(!s.name&&!s.fruits.length&&!s.crest.length)return;
@@ -1056,7 +1060,7 @@ function sendParty(t,quest){
     if(!confirm('次の宛先に送ります。\n\n'+(nm?nm+'\n':'')+to+'\n\nこの宛先で合っていますか？'))return '送信を取り消しました';
     const ci=n=>{const c=charOf(n);return c?{attr:c.attr,shot:c.shot,type:c.type,race:c.race}:null;};
     const slots=t.slots.map(s=>({name:s.name,fruits:s.fruits,crest:s.crest,owner:v.own?s.owner:'',mine:!!(v.own&&nm&&s.owner&&norm(s.owner)===norm(nm)),info:ci(s.name)}));
-    sb.from('party_shares').insert({from_email:user.email,to_email:to,title:t.title||'',quest:quest||'',note:v.msg,payload:{title:t.title||'',guardian:t.guardian||'',slots:slots}}).then(({error})=>{
+    sb.from('party_shares').insert({from_email:user.email,to_email:to,title:t.title||'',quest:quest||'',note:v.msg,payload:{title:t.title||'',kind:t.kind||'',guardian:t.guardian||'',slots:slots}}).then(({error})=>{
       if(error){alert('送信に失敗しました: '+error.message);return;}
       const c=S.contacts.find(x=>x.email===to);
       if(c){if(v.fname)c.name=v.fname;}else S.contacts.push({email:to,name:nm});
@@ -1529,6 +1533,7 @@ const ACT={
   fclear(){ui.fsel=[];ui.qsel=[];saveUi();render();},
   qsort(id){ui.qsort=id;saveUi();render();},
   onlyreg(){ui.onlyReg=!ui.onlyReg;saveUi();render();},
+  fctl(){ui.fCtlOpen=!ui.fCtlOpen;saveUi();render();},
   fol(id){
     if(!id)ui.folSel=[];
     else toggleIn(ui.folSel,id);
@@ -1580,19 +1585,36 @@ const ACT={
     const Fi=flOf(b.dataset.f,id);if(!Fi)return;
     ask('パーティ追加（'+Fi.name+'）',tmplFields(),{title:Fi.name},v=>{
       const e=tmplOk(v);if(e)return e;
+      if(kindDup(Fi,v.kind))return kindDupMsg(v.kind);
       Fi.templates.push(tmplFromV(v,undefined,Fi.name));openFi.add(Fi.id);commit();});
+  },
+  tkind(id,b){
+    const Fi=flOf(b.dataset.f,id);if(!Fi)return;
+    const kind=b.dataset.k,ex=Fi.templates.find(x=>x.kind===kind);
+    if(ex){
+      ask(kind+'を編集（'+Fi.name+'）',tmplFields(),tmplInit(ex),v=>{
+        const e=tmplOk(v);if(e)return e;
+        if(kindDup(Fi,v.kind,ex.id))return kindDupMsg(v.kind);
+        Fi.templates[Fi.templates.indexOf(ex)]=tmplFromV(v,ex.id,Fi.name);commit();});
+    }else{
+      ask(kind+'を追加（'+Fi.name+'）',tmplFields(),{title:Fi.name,kind:kind},v=>{
+        const e=tmplOk(v);if(e)return e;
+        if(kindDup(Fi,v.kind))return kindDupMsg(v.kind);
+        Fi.templates.push(tmplFromV(v,undefined,Fi.name));openFi.add(Fi.id);commit();});
+    }
   },
   tedit(id,b){
     const Fi=flOf(b.dataset.f,b.dataset.g);if(!Fi)return;
     const i=Fi.templates.findIndex(x=>x.id===id);if(i<0)return;
     ask('テンプレ編集',tmplFields(),tmplInit(Fi.templates[i]),v=>{
       const e=tmplOk(v);if(e)return e;
+      if(kindDup(Fi,v.kind,id))return kindDupMsg(v.kind);
       Fi.templates[i]=tmplFromV(v,id,Fi.name);commit();});
   },
   tdup(id,b){
     const Fi=flOf(b.dataset.f,b.dataset.g);if(!Fi)return;
     const t=Fi.templates.find(x=>x.id===id);if(!t)return;
-    const c=JSON.parse(JSON.stringify(t));c.id=uid();c.title=(t.title||'')+' コピー';
+    const c=JSON.parse(JSON.stringify(t));c.id=uid();c.title=(t.title||'')+' コピー';c.kind='';
     Fi.templates.push(c);commit();
   },
   tdel(id,b){
@@ -1669,7 +1691,7 @@ const ACT={
     const from=cname(r.from_email)||r.from_email;
     const sl=Array.isArray(p.slots)?p.slots:[];
     sl.forEach(s=>{if(s&&s.name&&s.info&&typeof s.info==='object'){const n=normChar(Object.assign({},s.info,{name:s.name}));saveChar(n.name,n);}});
-    const t=normTmpl({id:uid(),title:(p.title||r.title||'もらった編成')+'（'+from+'から）',guardian:p.guardian,
+    const t=normTmpl({id:uid(),title:(p.title||r.title||'もらった編成')+'（'+from+'から）',kind:kindDup(Fi,p.kind)?'':p.kind,guardian:p.guardian,
       slots:sl.map(s=>({name:s&&s.name,fruits:s&&s.fruits,crest:s&&s.crest,owner:s&&s.owner,accountIndex:-1}))});
     Fi.templates.push(t);openF.add(F.id);openFi.add(Fi.id);
     const mine=sl.map((s,i)=>s&&s.mine?i:-1).filter(i=>i>=0);
@@ -1943,9 +1965,11 @@ function inboxHtml(){
   return h;
 }
 
-const slotText=f=>[f.quest,f.title,f.guardian].concat(...f.slots.map(s=>[s.name,s.owner].concat(s.fruits,s.crest))).join(' ');
+const slotText=f=>[f.quest,f.title,f.kind,f.guardian].concat(...f.slots.map(s=>[s.name,s.owner].concat(s.fruits,s.crest))).join(' ');
+const kindRank=t=>t.kind==='ソロ最適'?0:t.kind==='マルチ最適'?1:2;
+const sortTmpls=ts=>ts.map((t,i)=>[t,i]).sort((a,b)=>kindRank(a[0])-kindRank(b[0])||a[1]-b[1]).map(x=>x[0]);
 function tmplCard(t,F,Fi){
-  return '<div class="card'+(hlId===t.id?' hl':'')+'" data-hl="'+t.id+'"><b>'+esc(t.title||'(名前なし)')+'</b>'+(t.guardian?'<span class="q">守護獣: '+esc(t.guardian)+'</span>':'')+gw(Fi.name,'攻略')+slotsHtml(t,{kind:'tmpl',id:t.id,fid:F.id,fiid:Fi.id})+
+  return '<div class="card'+(hlId===t.id?' hl':'')+'" data-hl="'+t.id+'"><b>'+esc(t.title||'(名前なし)')+'</b>'+(t.kind?'<span class="badge '+(t.kind==='ソロ最適'?'g':'b')+'">'+esc(t.kind)+'</span>':'')+(t.guardian?'<span class="q">守護獣: '+esc(t.guardian)+'</span>':'')+gw(Fi.name,'攻略')+slotsHtml(t,{kind:'tmpl',id:t.id,fid:F.id,fiid:Fi.id})+
     btns([['ttodo','厳選予定に追加','ok'],['tsend','友達に送る'],['tcopy','コピー'],['tedit','編集'],['tdup','複製'],['tdel','削除','red']],t.id,' data-f="'+F.id+'" data-g="'+Fi.id+'"')+'</div>';
 }
 function sortFiles(fs){
@@ -1965,8 +1989,8 @@ function formList(){
     F.files.forEach(Fi=>{
       if(ui.onlyReg&&!Fi.templates.length)return;
       const base=F.name+' '+Fi.name;
-      if(!q||M.test(base)){fs.push({Fi:Fi,ts:Fi.templates});return;}
-      const ts=Fi.templates.filter(t=>M.test(base+' '+slotText(t)));
+      if(!q||M.test(base)){fs.push({Fi:Fi,ts:sortTmpls(Fi.templates)});return;}
+      const ts=sortTmpls(Fi.templates.filter(t=>M.test(base+' '+slotText(t))));
       if(ts.length)fs.push({Fi:Fi,ts:ts});
     });
     if(filt&&!fs.length)return;
@@ -1981,6 +2005,7 @@ function formList(){
         let s='<div class="card f2"><div class="ah" data-a="fitoggle" data-id="'+Fi.id+'"><b>'+(questIcon(Fi.name)||'📄 ')+esc(Fi.name)+'</b><span class="q">パーティ'+Fi.templates.length+'件</span><span class="ar">'+(open?'▾':'▸')+'</span></div>';
         if(open){
           s+='<div class="inner">'+(o.ts.length?o.ts.map(t=>tmplCard(t,F,Fi)).join(''):'<p class="q">まだ登録がありません。</p>')+
+            '<div class="row">'+TMPL_KINDS.map(k=>'<button class="ok" data-a="tkind" data-id="'+Fi.id+'" data-f="'+F.id+'" data-k="'+k+'">'+(Fi.templates.some(x=>x.kind===k)?k+'を編集':'＋'+k+'を追加')+'</button>').join('')+'</div>'+
             btns([['tadd','＋パーティ追加','ok'],['filren','名前変更'],['fildel','削除','red']],Fi.id,' data-f="'+F.id+'"')+'</div>';
         }
         return s+'</div>';
@@ -2003,15 +2028,20 @@ function formList(){
   return h;
 }
 function ctlForm(){
+  const folNames=S.folders.filter(F=>ui.folSel.includes(F.id)).map(F=>F.name);
+  const sortLab={reg:'登録ありを上に',kana:'あいうえお順',cnt:'登録数が多い順'}[ui.qsort]||'';
+  const sum=(folNames.length?'📁 '+folNames.join('・'):'すべて')+' / '+sortLab+(ui.onlyReg?' / 登録ありだけ':'');
+  const head='<div class="ah" data-a="fctl"><b>絞り込み・並び順</b><span class="q">'+esc(sum)+'</span><span class="ar">'+(ui.fCtlOpen?'▾':'▸')+'</span></div>';
+  if(!ui.fCtlOpen)return '<div class="card">'+head+'</div>';
   const chips='<span class="chip tg'+(ui.folSel.length?'':' on')+'" data-a="fol" data-id="">すべて</span>'+
     S.folders.map(F=>'<span class="chip tg'+(ui.folSel.includes(F.id)?' on':'')+'" data-a="fol" data-id="'+F.id+'">📁 '+esc(F.name)+'</span>').join('');
-  return '<div class="card"><div class="lbl" style="margin-top:0">フォルダで絞り込み（複数選択OK）</div><div class="chips">'+chips+'</div>'+
+  return '<div class="card">'+head+'<div class="lbl">フォルダで絞り込み（複数選択OK）</div><div class="chips">'+chips+'</div>'+
     '<div class="lbl">ファイルの並び順（フォルダ内）</div>'+
     seg('qsort',[['reg','登録ありを上に'],['kana','あいうえお順'],['cnt','登録数が多い順']],ui.qsort)+
     '<div class="row"><button class="sm '+(ui.onlyReg?'sel':'ghost')+'" data-a="onlyreg">登録ありだけ表示'+(ui.onlyReg?'：ON':'')+'</button></div></div>';
 }
 function formBody(){
-  return inboxHtml()+ctlForm()+'<div class="srch"><input id="fq" type="search" placeholder="🔍 クエスト・キャラ・実・紋章・守護獣・持ち主名で検索（例：かり、カりユガ）" value="'+esc(fq)+'" autocomplete="off"></div><div id="fres">'+formList()+'</div>';
+  return inboxHtml()+'<div class="srch"><input id="fq" type="search" placeholder="🔍 クエスト・キャラ・実・紋章・守護獣・持ち主名で検索（例：かり、カりユガ）" value="'+esc(fq)+'" autocomplete="off"></div>'+ctlForm()+'<div id="fres">'+formList()+'</div>';
 }
 /* ---- イベントスケジュール（当日から1週間・カテゴリ別欄） ---- */
 let calQ='';
