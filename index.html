@@ -189,7 +189,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2026.12.28-f';
+const BUILD='2026.12.28-g';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 /* 超バランス等の超戦型は、戦型の絆では通常の戦型と同一として扱う */
@@ -249,9 +249,12 @@ function matcher(q){
   const ts=norm(q).split(/\s+/).filter(Boolean).map(w=>[w,skey(w)]);
   return {on:ts.length>0,test:str=>{const h=hay(str);return ts.every(p=>h.n.includes(p[0])||(p[1]&&h.s.includes(p[1])));}};
 }
+/* 旧通称・素の名前（chars.js の CHAR_ALIASES）を正式名称に寄せる */
+const charAlias=n=>{const m=window.CHAR_ALIASES||{};const k=skey(n);if(!k)return null;for(const a in m)if(skey(a)===k)return m[a];return null;};
 /* すでにある表記と、ひらがな・カタカナ・記号だけが違う場合は、すでにある表記に揃える */
 const canon=(v,list)=>{
   v=clean(v);if(!v)return v;
+  const al=charAlias(v);if(al)return al;
   if(list.includes(v))return v;
   const k=skey(v);if(!k)return v;
   const c=list.find(x=>skey(x)===k);
@@ -276,12 +279,20 @@ function presetChars(){
 }
 window.__charsLoaded=()=>{presetIdx=null;if(S){applyPresetUpdates();if(typeof render==='function')render();}};
 /* プリセットの版が上がったら、登録済みキャラの属性・撃種・戦型・種族をプリセット内容に更新する（一度だけ）。
-   名前は変えないので編成などの参照は壊れない。「ヤクモ」のように分岐形態（霊装/武装）しか
+   名前は原則変えないので編成などの参照は壊れない（CHAR_ALIASES の旧通称・素の名前だけ正式名称に寄せる）。
+   「ヤクモ」のように分岐形態（霊装/武装）しか
    プリセットにない素の名前は、どちらの形態か決められないため触らない */
 let loadedExisting=false;
 function applyPresetUpdates(){
   const v=window.CHAR_PRESET_VER||0;
   if(!S||!v||(S.charPresetVer||0)>=v)return false;
+  /* 旧通称・素の名前で登録済みのキャラ名を正式名称に寄せる（実・紋章・完了状態はそのまま） */
+  const rn=n=>charAlias(n)||n;
+  S.chars.forEach(c=>{c.name=rn(c.name);});
+  [...(S.accounts||[]),...(S.completed||[])].forEach(L=>L.forEach(it=>{it.name=rn(it.name);}));
+  (S.banks||[]).forEach(L=>L.forEach(b=>{b.monster=rn(b.monster);}));
+  (S.formations||[]).forEach(f=>f.slots.forEach(sl=>{sl.name=rn(sl.name);}));
+  (S.folders||[]).forEach(F=>F.files.forEach(fi=>fi.templates.forEach(t=>t.slots.forEach(sl=>{sl.name=rn(sl.name);}))));
   S.chars.forEach(c=>{
     const p=presetOf(c.name);
     if(p.length===1)['attr','shot','type','race'].forEach(k=>{if(p[0][k])c[k]=p[0][k];});
@@ -292,7 +303,7 @@ function applyPresetUpdates(){
   if(loadedExisting&&!readonly&&typeof save==='function')setTimeout(save,0);
   return true;
 }
-const presetOf=n=>{const k=skey(n);return k?(presetChars().get(k)||[]):[];};
+const presetOf=n=>{const k=skey(n);if(!k)return[];const p=presetChars().get(k);if(p)return p;const al=charAlias(n);return al?(presetChars().get(skey(al))||[]):[];};
 const presetNames=()=>[...presetChars().values()].flat().map(c=>c.name);
 const presetRaces=()=>uniq([...presetChars().values()].flat().map(c=>c.race)).filter(x=>x&&!RACES.includes(x));
 const userCharsOf=n=>{const k=skey(n);return k&&S&&S.chars?S.chars.filter(c=>skey(c.name)===k):[];};
