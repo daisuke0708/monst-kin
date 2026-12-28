@@ -189,7 +189,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2026.12.28-g';
+const BUILD='2026.12.28-h';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 /* 超バランス等の超戦型は、戦型の絆では通常の戦型と同一として扱う */
@@ -280,7 +280,7 @@ function presetChars(){
 window.__charsLoaded=()=>{presetIdx=null;if(S){applyPresetUpdates();if(typeof render==='function')render();}};
 /* プリセットの版が上がったら、登録済みキャラの属性・撃種・戦型・種族をプリセット内容に更新する（一度だけ）。
    名前は原則変えないので編成などの参照は壊れない（CHAR_ALIASES の旧通称・素の名前だけ正式名称に寄せる）。
-   「ヤクモ」のように分岐形態（霊装/武装）しか
+   「ヤクモ」のように分岐形態（巫女姫霊装/大荒神武装）しか
    プリセットにない素の名前は、どちらの形態か決められないため触らない */
 let loadedExisting=false;
 function applyPresetUpdates(){
