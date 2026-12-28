@@ -189,9 +189,11 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2026.12.28-d';
+const BUILD='2026.12.28-e';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
+/* 超バランス等の超戦型は、戦型の絆では通常の戦型と同一として扱う */
+const normType=t=>{t=String(t||'').trim();if(TYPES.includes(t))return t;const u=t.replace(/^超/,'');return TYPES.includes(u)?u:'';};
 const RACES=['アクシス','亜人','幻獣','幻妖','鉱物','サムライ','神','神獣','獣','聖域の狩人','聖騎士','ドラゴン','魔王','魔人','魔族','闘神','コスモ','ユニオン','ユニバース','ロボット','妖精'];
 const ABBR={反射:'反',貫通:'貫'};
 const RECV_FOLDER='もらった編成';
@@ -265,7 +267,7 @@ function presetChars(){
   if(presetIdx)return presetIdx;
   presetIdx=new Map();
   (window.CHAR_PRESETS||[]).forEach(a=>{
-    const c={name:a[0],attr:a[1]||'',shot:a[2]||'',type:a[3]||'',race:a[4]||'',no:a[5]||0};
+    const c={name:a[0],attr:a[1]||'',shot:a[2]||'',type:normType(a[3]),race:a[4]||'',no:a[5]||0};
     const k=skey(c.name);
     if(!presetIdx.has(k))presetIdx.set(k,[]);
     presetIdx.get(k).push(c);
@@ -482,7 +484,7 @@ function normTmpl(t){const n=normForm(t);n.title=stripShirenParen(t.title||'');n
 const normFile=x=>({id:x.id||uid(),name:stripShirenParen(x.name||''),templates:(Array.isArray(x.templates)?x.templates:[]).map(normTmpl)});
 const normFolder=f=>({id:f.id||uid(),name:stripShirenParen(f.name||''),files:(Array.isArray(f.files)?f.files:[]).map(normFile)});
 const normContact=c=>({email:String(c&&c.email||'').normalize('NFKC').toLowerCase().trim(),name:clean(c&&c.name||'')});
-const normChar=c=>({name:clean(c&&c.name||''),attr:ATTRS.includes(c&&c.attr)?c.attr:'',shot:SHOTS.includes(c&&c.shot)?c.shot:'',type:TYPES.includes(c&&c.type)?c.type:'',race:clean(c&&c.race||'')});
+const normChar=c=>({name:clean(c&&c.name||''),attr:ATTRS.includes(c&&c.attr)?c.attr:'',shot:SHOTS.includes(c&&c.shot)?c.shot:'',type:normType(c&&c.type),race:clean(c&&c.race||'')});
 const normEx=x=>({id:(x&&x.id)||uid(),name:clean(x&&x.name||''),count:Math.max(0,Math.floor(+x&&+x.count)||0),
   total:Math.max(0,Math.floor(+x&&+x.total)||0),luck:Math.min(99,Math.max(0,Math.floor(+x&&+x.luck)||0)),
   rate:Math.min(100,Math.max(0,+x&&+x.rate||0)),
@@ -948,7 +950,7 @@ KAGEKI_CATS.forEach((c,ci)=>KAGEKI_KINDS.forEach((kd,fi)=>{
 const slotInfo=s=>{
   if(!s||!s.name)return null;
   const c=charOf(s.name);
-  return c?{race:c.race||'',shot:c.shot||'',type:c.type||''}:null;
+  return c?{race:c.race||'',shot:c.shot||'',type:normType(c.type)}:null;
 };
 const infoComplete=i=>!!(i&&i.race&&i.shot&&i.type);
 /* 各スロットが現在の実構成で受けられる加撃（撃数と特L合計）。
@@ -982,7 +984,7 @@ const kagekiLabel=(slots,i,fruitLists)=>{
 /* 盛りたいキャラ（第一優先p1・第二優先p2、p2は-1可）への加撃が最大になる実の割り振りを探索する。
    評価順: 第一優先の撃数→攻撃合計→第二優先の撃数→攻撃合計→将命・兵命を置ける余地→
    カテゴリ3種セットの集中→既存の実の保持。対象に届かない加撃は割り振らない（無駄なため）。
-   余り枠は将命削り・兵命削り（各1つ）→速必殺（優先キャラ優先）→友撃→速必殺→既存の実→ケガ減りで埋める。 */
+   余り枠は将命削り・兵命削り（各1つ）→既存の特殊な実（スピクリ等）→速必殺（優先キャラ優先）→友撃→速必殺→既存の実→ケガ減りで埋める。 */
 function kagekiOptimize(slots,p1,p2){
   const infos=slots.map(slotInfo);
   const named=slots.map((s,i)=>s&&s.name?i:-1).filter(i=>i>=0);
@@ -1071,10 +1073,15 @@ function kagekiOptimize(slots,p1,p2){
     });
     if(cands.length&&add(cands[0],f)&&f==='将命削りの力')shouSlot=cands[0];
   });
+  /* 既存の特殊な実（スピクリ等）は、汎用の速必殺・友撃で埋める前に残す（編成内で重複しない範囲） */
+  named.forEach(i=>cur[i].forEach(f=>{
+    if(KAGEKI_MAP[f]||['将命削りの力','兵命削りの力','速必殺の力','熱き友撃の力'].includes(f))return;
+    if(!named.some(j=>prop[j].includes(f)))add(i,f);
+  }));
   prio.forEach(i=>add(i,'速必殺の力'));
   prio.concat(named.filter(i=>!prio.includes(i))).forEach(i=>add(i,'熱き友撃の力'));
   named.forEach(i=>add(i,'速必殺の力'));
-  /* 既存の実（スピクリ等）は、編成内で重複しない範囲で残す */
+  /* 既存の実の残りは、編成内で重複しない範囲で残す */
   named.forEach(i=>cur[i].forEach(f=>{
     if(!named.some(j=>prop[j].includes(f)))add(i,f);
   }));
@@ -1479,7 +1486,7 @@ function kagekiDlg(t,quest){
   let p1=-1,p2=-1,prop=null;
   function paint(){
     let h='<form onsubmit="return false"><h3>加撃最適化</h3>'+
-      '<p class="tip" style="margin:6px 0">盛りたいキャラを第一優先・第二優先の順にタップしてください（1体だけでもOK。もう一度タップで外れます）。加撃は特L基準で、同じ実の重複は1つ分で計算します。余り枠は将命・兵命（各1つ）→速必殺→友撃の順で埋めます。</p>';
+      '<p class="tip" style="margin:6px 0">盛りたいキャラを第一優先・第二優先の順にタップしてください（1体だけでもOK。もう一度タップで外れます）。加撃は特L基準で、同じ実の重複は1つ分で計算します。余り枠は将命・兵命（各1つ）→既存のスピクリ等→速必殺→友撃の順で埋めます。</p>';
     t.slots.forEach((s,i)=>{
       if(!s.name)return;
       const badge=i===p1?'<span class="badge g">第一優先</span>':i===p2?'<span class="badge b">第二優先</span>':'';
@@ -1521,7 +1528,7 @@ function kagekiDlg(t,quest){
       olds.forEach((o,i)=>{
         if(!o.name)return;
         if(t.slots.filter(x=>skey(x.name)===skey(o.name)).length>1)return;
-        const r=propagateSlotEdit(t.slots[i],o.name,o.fruits,t.slots[i].fruits,o.crest,o.accountIndex,quest);
+        const r=propagateSlotEdit(t.slots[i],o.name,o.fruits,t.slots[i].fruits,null,o.accountIndex,quest);
         nItem+=r.nItem;nBank+=r.nBank;nSlot+=r.nSlot;
       });
       d.close();commit();
@@ -1559,7 +1566,7 @@ function propagateSlotEdit(src,oldName,oldFruits,newFruits,newCrest,accountIndex
   S.formations.forEach(f=>f.slots.forEach(sl=>allSlots.push(sl)));
   allSlots.forEach(sl=>{
     if(sl===src||skey(sl.name)!==k||gkey(sl.fruits)!==gkey(oldFruits))return;
-    sl.fruits=newFruits.slice(0,4);sl.crest=newCrest.slice(0,4);nSlot++;
+    sl.fruits=newFruits.slice(0,4);if(newCrest)sl.crest=newCrest.slice(0,4);nSlot++;
   });
   return {nItem:nItem,nBank:nBank,nSlot:nSlot};
 }
@@ -1877,7 +1884,7 @@ const ACT={
   ssetow(id){applySettings(id,true);},
   chars(){
     ask('キャラ情報',[
-      {t:'note',l:'1行に1キャラ。「名前,属性,撃種,戦型,種族」の順で、空欄OKです。属性＝火水木光闇、撃種＝反射・貫通、戦型＝バランス・スピード・パワー・砲撃。同じ名前を複数行書くと、別のキャラとして登録され、入力時に情報つきで候補が並びます。消した行は登録から外れます。自分で用意した一覧を貼り付ければ、一括で取り込めます。'},
+      {t:'note',l:'1行に1キャラ。「名前,属性,撃種,戦型,種族」の順で、空欄OKです。属性＝火水木光闇、撃種＝反射・貫通、戦型＝バランス・スピード・パワー・砲撃（超バランス等も可）。同じ名前を複数行書くと、別のキャラとして登録され、入力時に情報つきで候補が並びます。消した行は登録から外れます。自分で用意した一覧を貼り付ければ、一括で取り込めます。'},
       {k:'t',l:'キャラ',t:'area',rows:12}],
       {t:S.chars.map(c=>[c.name,c.attr,c.shot,c.type,c.race].join(',')).join('\n')},v=>{
       const L=[],seen=new Set();
@@ -1888,9 +1895,10 @@ const ACT={
         const at=(p[1]||'').replace(/属性$/,'');
         if(at&&!ATTRS.includes(at))return '属性が正しくありません：'+n;
         if(p[2]&&!SHOTS.includes(p[2]))return '撃種が正しくありません：'+n;
-        if(p[3]&&!TYPES.includes(p[3]))return '戦型が正しくありません：'+n;
-        const k=[n,at,p[2],p[3],p[4]].map(x=>skey(x||'')).join('|');if(seen.has(k))continue;seen.add(k);
-        L.push({name:n,attr:at,shot:p[2]||'',type:p[3]||'',race:p[4]||''});
+        const ty=normType(p[3]);
+        if(p[3]&&!ty)return '戦型が正しくありません：'+n;
+        const k=[n,at,p[2],ty,p[4]].map(x=>skey(x||'')).join('|');if(seen.has(k))continue;seen.add(k);
+        L.push({name:n,attr:at,shot:p[2]||'',type:ty,race:p[4]||''});
       }
       S.chars=L;commit();
     });
