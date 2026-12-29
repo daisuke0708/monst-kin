@@ -115,6 +115,8 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 .prog .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f6fed,#30a46c);border-radius:99px}
 .prog .cap{display:flex;justify-content:space-between;font-size:11px;color:#9aa3b2;margin-top:5px}
 .hbtn{background:#1c1f26;border:1px solid #2a2e38;border-radius:999px;padding:5px 11px;font-size:13px;margin-right:6px}
+.hbtn.sync{padding:5px 8px;font-size:14px;line-height:1}
+.hbtn.sync:disabled{opacity:.45}
 .slot{cursor:pointer}
 .slot .ed{float:right;color:#5f6878;font-size:11px}
 .card.sel{outline:2px solid #2f6fed;outline-offset:-2px}
@@ -189,7 +191,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2026.12.28-h';
+const BUILD='2026.12.30-a';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 /* 超バランス等の超戦型は、戦型の絆では通常の戦型と同一として扱う */
@@ -523,7 +525,7 @@ function normalize(p){
     ex:(Array.isArray(p.ex)?p.ex:[]).map(normEx).filter(x=>x.name),
     seedVer:SV,charPresetVer:p.charPresetVer||0});
 }
-let sb,S=null,rev=0,user=null,tab='todo',acc=0,status='',conflict=false,saving=false,dirty=false,ready=false,fatalMsg='',loginMsg='',loginEm='';
+let sb,S=null,rev=0,user=null,tab='todo',acc=0,status='',conflict=false,saving=false,dirty=false,ready=false,fatalMsg='',loginMsg='',loginEm='',syncing=false;
 let readonly=false,sumAll=false,fq='',presetOpts=[],genTab='todo';
 let selMode=false;const selItems=new Set(),selFruits=new Set();
 let undoSnap=null,undoTimer=null,hlId=null;
@@ -1672,6 +1674,21 @@ const ACT={
   },
   homeicon(){iconDlg();},
   async reload(){try{await load();render();}catch(e){fatalMsg=e.message||String(e);render();}},
+  async sync(){
+    if(syncing)return;
+    // 保存中は終わるまで待ってから読み直す（未保存の変更を捨てない）
+    for(let i=0;i<50&&saving;i++)await new Promise(r=>setTimeout(r,100));
+    if(saving){setStatus('保存中…');return;}
+    if(!conflict&&status.indexOf('保存失敗')===0){setStatus('未保存の変更があります');return;}
+    syncing=true;const y=window.scrollY;status='更新中…';render();
+    try{
+      await load();await shLoad();
+      // アプリ自体の新版チェックも一緒に行う（新版があれば安全なタイミングで自動リロードされる）
+      if('serviceWorker' in navigator){try{const r=await navigator.serviceWorker.getRegistration();if(r)r.update();}catch(e){}}
+      const d=new Date();status='更新 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+    }catch(e){status='更新失敗: '+(e.message||e);}
+    syncing=false;render();window.scrollTo(0,y);
+  },
   add(){
     if(tab==='todo')ask('追加',itemFields(),{goals:[],quest:ui.lastQuest||''},v=>{
       const CL=SRC(),name=canon(v.name,CL['dl-char']),quest=canon(v.quest,CL['dl-quest']);
@@ -2472,7 +2489,7 @@ function body(){
     '<div class="card"><div class="row"><button data-a="setpw">パスワードを設定</button></div><p class="q">設定すると、メールとパスワードでログインできます。</p></div>'+
     '<div class="card"><div class="row"><button data-a="backup">バックアップ表示</button><button data-a="restore" class="ghost">復元</button></div>'+
       '<div class="row"><button data-a="snaps" class="ghost">自動バックアップから復元（この端末）</button></div><p class="q">データが消えたときの保険です。この端末に最大8世代、自動で残ります。</p></div>'+
-    '<div class="card"><div class="row"><button data-a="reload" class="ghost">クラウドから再読込</button><button data-a="logout" class="red">ログアウト</button></div><p class="q">'+esc(user.email||'')+'</p><p class="q">画面の版：'+BUILD+'</p></div>';
+    '<div class="card"><div class="row"><button data-a="sync" class="ghost">クラウドから再読込</button><button data-a="logout" class="red">ログアウト</button></div><p class="q">'+esc(user.email||'')+'</p><p class="q">画面の版：'+BUILD+'</p></div>';
 }
 function render(){
   const A=$('#app');
@@ -2490,7 +2507,7 @@ function render(){
   if(['todo','done','bank'].includes(tab))genTab=tab;
   const T5=[['gen','厳選'],['form','編成'],['cal','予定'],['ex','EX'],['set','設定']],nn=nNewShares();
   const navOn=t=>t==='gen'?['todo','done','bank'].includes(tab):t===tab;
-  A.innerHTML='<header><span><b>モンスト厳選管理</b><span class="bd">'+BUILD+'</span></span><span><button class="hbtn" data-a="search">🔍 検索</button><span id="st">'+esc(status)+'</span></span></header><main>'+
+  A.innerHTML='<header><span><b>モンスト厳選管理</b><span class="bd">'+BUILD+'</span></span><span><button class="hbtn" data-a="search">🔍 検索</button><button class="hbtn sync" data-a="sync" title="クラウドの最新を読み込む" aria-label="更新"'+(syncing?' disabled':'')+'>⟳</button><span id="st">'+esc(status)+'</span></span></header><main>'+
     (readonly?'<div class="warn">この画面は古い版です（クラウドのデータの方が新しい版で保存されています）。データを上書きして消してしまわないよう、保存を止めています。ページを再読込（キャッシュ削除）してください。</div>':'')+
     (conflict?'<div class="warn">別の端末などで先に更新されています。<button data-a="reload">クラウドの最新を読み込む</button>（この画面の未保存の変更は破棄されます）</div>':'')+
     body()+'</main>'+
