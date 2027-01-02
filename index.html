@@ -6,15 +6,17 @@
 <title>モンスト厳選管理</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#101216;color:#f2f3f5;font:15px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif;padding-bottom:76px}
-header{position:sticky;top:0;background:rgba(16,18,22,.92);backdrop-filter:blur(8px);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;z-index:5;border-bottom:1px solid #20242e}
+html,body{height:100%}
+body{margin:0;background:#101216;color:#f2f3f5;font:15px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#app{display:flex;flex-direction:column;flex:1;min-height:0}
+header{flex:none;position:relative;background:rgba(16,18,22,.92);backdrop-filter:blur(8px);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;z-index:5;border-bottom:1px solid #20242e}
 header b{font-size:17px;letter-spacing:.02em}
 #st{font-size:11px;color:#9aa3b2;background:#1c1f26;border:1px solid #2a2e38;padding:4px 9px;border-radius:999px;white-space:nowrap}
 header .bd{font-size:10px;color:#5f6878;margin-left:7px;font-weight:normal}
-nav{display:flex;gap:4px;background:#171a20;border-top:1px solid #262b35;position:fixed;bottom:0;left:0;right:0;z-index:5;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+nav{display:flex;gap:4px;background:#171a20;border-top:1px solid #262b35;flex:none;z-index:5;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;border:0;border-radius:10px;background:none;color:#9aa3b2;padding:9px 0;font-size:12px}
 nav button.on{background:#22262f;color:#fff;font-weight:700}
-main{padding:14px 12px;max-width:720px;margin:0 auto}
+main{padding:14px 12px;max-width:720px;margin:0 auto;width:100%;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
 .box{padding:22px;max-width:480px;margin:34px auto;background:#171a20;border:1px solid #262b35;border-radius:16px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .tabs button{flex:1;min-width:70px;background:#171a20;border:1px solid #2a2e38;color:#9aa3b2;border-radius:10px;padding:9px 0;font-size:13px}
@@ -166,7 +168,7 @@ a.gw{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;ba
 .evbar.キャンペーン{background:#3e9be9}.evbar.ミッション{background:#7c5cd6}.evbar.締切{background:#ff7847}.evbar.予定{background:#9aa3b2}
 .evbar.cont-l{border-top-left-radius:0;border-bottom-left-radius:0}
 .evbar.cont-r{border-top-right-radius:0;border-bottom-right-radius:0}
-.evdays{display:grid;grid-template-columns:repeat(7,1fr);margin:8px 0 0;padding:4px 13px;text-align:center;position:sticky;top:55px;z-index:4;background:rgba(16,18,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid #20242e}
+.evdays{display:grid;grid-template-columns:repeat(7,1fr);margin:8px 0 0;padding:4px 13px;text-align:center;position:sticky;top:-14px;z-index:4;background:rgba(16,18,22,.94);backdrop-filter:blur(8px);border-bottom:1px solid #20242e}
 .evdays div{font-size:11px;color:#9aa3b2;padding:2px 0;border-left:1px solid #4a5568;background:rgba(255,255,255,.045)}
 .evdays div:nth-child(even){background:transparent}
 .evdays div:first-child{border-left:0}
@@ -191,7 +193,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2026.12.30-b';
+const BUILD='2027.01.03-a';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 /* 超バランス等の超戦型は、戦型の絆では通常の戦型と同一として扱う */
@@ -1680,14 +1682,14 @@ const ACT={
     for(let i=0;i<50&&saving;i++)await new Promise(r=>setTimeout(r,100));
     if(saving){setStatus('保存中…');return;}
     if(!conflict&&status.indexOf('保存失敗')===0){setStatus('未保存の変更があります');return;}
-    syncing=true;const y=window.scrollY;status='更新中…';render();
+    syncing=true;status='更新中…';render();
     try{
       await load();await shLoad();
       // アプリ自体の新版チェックも一緒に行う（新版があれば安全なタイミングで自動リロードされる）
       if('serviceWorker' in navigator){try{const r=await navigator.serviceWorker.getRegistration();if(r)r.update();}catch(e){}}
       const d=new Date();status='更新 '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
     }catch(e){status='更新失敗: '+(e.message||e);}
-    syncing=false;render();window.scrollTo(0,y);
+    syncing=false;render();
   },
   add(){
     if(tab==='todo')ask('追加',itemFields(),{goals:[],quest:ui.lastQuest||''},v=>{
@@ -2491,8 +2493,11 @@ function body(){
       '<div class="row"><button data-a="snaps" class="ghost">自動バックアップから復元（この端末）</button></div><p class="q">データが消えたときの保険です。この端末に最大8世代、自動で残ります。</p></div>'+
     '<div class="card"><div class="row"><button data-a="sync" class="ghost">クラウドから再読込</button><button data-a="logout" class="red">ログアウト</button></div><p class="q">'+esc(user.email||'')+'</p><p class="q">画面の版：'+BUILD+'</p></div>';
 }
+let lastRenderTab=null;
 function render(){
   const A=$('#app');
+  const prevMain=A.querySelector('main'),prevScroll=prevMain?prevMain.scrollTop:0,keepScroll=lastRenderTab===tab;
+  const restoreScroll=()=>{lastRenderTab=tab;if(keepScroll&&prevScroll){const m=A.querySelector('main');if(m)m.scrollTop=prevScroll;}};
   if(fatalMsg){A.innerHTML='<div class="box"><h2>エラー</h2><p>'+esc(fatalMsg)+'</p><button data-a="reload">再読込</button></div>';return;}
   if(!ready){A.innerHTML='<div class="box">読み込み中…</div>';return;}
   if(!user){
@@ -2513,6 +2518,7 @@ function render(){
     body()+'</main>'+
     (['todo','bank','form','ex'].includes(tab)&&!selMode?'<button class="fab" data-a="add">＋</button>':'')+
     '<nav>'+T5.map(t=>'<button class="'+(navOn(t[0])?'on':'')+'" data-a="tab" data-id="'+t[0]+'">'+t[1]+(t[0]==='form'&&nn?'<span class="badge">'+nn+'</span>':'')+'</button>').join('')+'</nav>';
+  restoreScroll();
 }
 document.addEventListener('click',e=>{
   if(e.target.closest('a'))return;
