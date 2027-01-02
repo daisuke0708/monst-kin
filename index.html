@@ -6,8 +6,8 @@
 <title>モンスト厳選管理</title>
 <style>
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:#101216;color:#f2f3f5;font:15px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;background:#101216;color:#f2f3f5;font:15px/1.5 system-ui,-apple-system,"Hiragino Sans",sans-serif;height:100vh;height:100svh;display:flex;flex-direction:column;overflow:hidden;position:fixed;inset:0}
 #app{display:flex;flex-direction:column;flex:1;min-height:0}
 header{flex:none;position:relative;background:rgba(16,18,22,.92);backdrop-filter:blur(8px);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;z-index:5;border-bottom:1px solid #20242e}
 header b{font-size:17px;letter-spacing:.02em}
@@ -16,7 +16,7 @@ header .bd{font-size:10px;color:#5f6878;margin-left:7px;font-weight:normal}
 nav{display:flex;gap:4px;background:#171a20;border-top:1px solid #262b35;flex:none;z-index:5;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 nav button{flex:1;border:0;border-radius:10px;background:none;color:#9aa3b2;padding:9px 0;font-size:12px}
 nav button.on{background:#22262f;color:#fff;font-weight:700}
-main{padding:14px 12px;max-width:720px;margin:0 auto;width:100%;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch}
+main{padding:14px 12px;max-width:720px;margin:0 auto;width:100%;flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .box{padding:22px;max-width:480px;margin:34px auto;background:#171a20;border:1px solid #262b35;border-radius:16px}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
 .tabs button{flex:1;min-width:70px;background:#171a20;border:1px solid #2a2e38;color:#9aa3b2;border-radius:10px;padding:9px 0;font-size:13px}
@@ -193,7 +193,7 @@ const SB_KEY='sb_publishable_Qfj8ZINby4hdiZoYZhf_VQ_YQ8ezBN2';
 const T='user_data_v2';
 const LV=3;
 const APP_VER=6;
-const BUILD='2027.01.03-a';
+const BUILD='2027.01.03-b';
 const MAXF=4;
 const ATTRS=['火','水','木','光','闇'],SHOTS=['反射','貫通'],TYPES=['バランス','スピード','パワー','砲撃'];
 /* 超バランス等の超戦型は、戦型の絆では通常の戦型と同一として扱う */
